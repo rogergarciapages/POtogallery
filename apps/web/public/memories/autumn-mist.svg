@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500">
+  <defs>
+    <linearGradient id="mistSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d7ddd8"/>
+      <stop offset="55%" stop-color="#e8ebe4"/>
+      <stop offset="100%" stop-color="#d4dad1"/>
+    </linearGradient>
+    <linearGradient id="ridge1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#89988d"/>
+      <stop offset="100%" stop-color="#5d6d63"/>
+    </linearGradient>
+    <linearGradient id="ridge2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e5d54"/>
+      <stop offset="100%" stop-color="#2e3a34"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#mistSky)"/>
+  <circle cx="340" cy="360" r="140" fill="#f7f8f2" opacity="0.65"/>
+  <path d="M0 780 Q240 620 510 710 T1200 660 L1200 1500 L0 1500 Z" fill="#a8b4aa" opacity="0.6"/>
+  <path d="M0 940 Q310 770 670 890 T1200 840 L1200 1500 L0 1500 Z" fill="url(#ridge1)"/>
+  <rect y="950" width="1200" height="160" fill="#eef1ea" opacity="0.32"/>
+  <path d="M0 1120 Q360 970 760 1090 T1200 1040 L1200 1500 L0 1500 Z" fill="url(#ridge2)"/>
+</svg>

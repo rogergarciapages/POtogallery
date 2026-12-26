@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #faf9f6;
+  --surface: #ffffff;
+  --ink: #1c1917;
+  --muted: #78716c;
+  --hairline: #e7e5e0;
+  --accent: #292524;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+}
+
+/* Mandatory scroll containment for native modal <dialog> */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(94vw, 68rem);
+  max-height: 92dvh;
+  width: 100%;
+  overflow: visible;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(24, 21, 19, 0.72);
+  backdrop-filter: blur(10px);
+}

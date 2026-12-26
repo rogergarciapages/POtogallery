@@ -1,0 +1,17 @@
+{
+  "name": "potoalbum-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POtoalbum — Álbum de fotos digital modular (RAMA-00 base)",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @potoalbum/web dev",
+    "build": "pnpm --filter @potoalbum/album-schema build && pnpm --filter @potoalbum/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @potoalbum/album-schema test",
+    "schema:build": "pnpm --filter @potoalbum/album-schema build"
+  }
+}
