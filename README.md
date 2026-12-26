@@ -1,41 +1,61 @@
-# POtoalbum (`RAMA-00`)
+# POtoalbum
 
-Álbum de fotos digital modular organizado por ramas funcionales (`RAMA-XX`) sobre una base común (`RAMA-00`), diseñado bajo el principio UX **"wow & pleasant"**: cero fricción para subir y revivir recuerdos en móvil y escritorio, con la capa técnica y de trazabilidad en la nube disponible bajo demanda.
+**POtoalbum** es un álbum de fotos digital diseñado para guardar, organizar y revivir recuerdos sin fricción ni ruido visual, tanto en móvil como en escritorio.
 
-## Stack de `RAMA-00`
+Su filosofía combina una **experiencia serena y directa** para el día a día con una **capa técnica transparente y bajo demanda** para quienes quieren saber exactamente dónde viven sus fotos, cuánto ocupan y qué costes generan.
+
+## Filosofía del proyecto
+
+- **Cero fricción en lo esencial:** abrir un álbum, añadir fotos y ver tus recuerdos funciona al instante desde móvil o escritorio, sin configuraciones previas ni pasos innecesarios.
+- **Calma visual:** la interfaz cede todo el protagonismo a las fotografías, evitando avisos invasivos, botones redundantes o sobrecarga visual.
+- **Capa avanzada bajo demanda:** opciones técnicas como metadatos EXIF, trazabilidad de almacenamiento en nube, versionado Git o gestión de tienda permanecen ocultas hasta que decides consultarlas.
+- **Transparencia real:** métricas agregadas y anónimas públicas en `/transparency` sobre uso de almacenamiento, distribución en nube y reparto de costes.
+
+## Funcionalidades principales
+
+### Experiencia de álbum (móvil y escritorio)
+- **Organización por viajes y álbumes:** estructura clara pensada para agrupar recuerdos por momentos y destinos (`Trip` y `Album`).
+- **Carga inmediata de recuerdos:** selección múltiple desde móvil o escritorio y soporte de arrastrar y soltar.
+- **Visor a pantalla completa accesible:** navegación fluida con teclado y gestos sobre `<dialog>` nativo, optimizado para carga rápida de imágenes.
+- **Inspector técnico bajo demanda:** panel desplegable dentro de cada foto para consultar metadatos EXIF (con privacidad de GPS), ubicación de almacenamiento y datos del esquema.
+
+### Nube, cuotas independientes y transparencia
+- **Trazabilidad de almacenamiento (`StorageLocation`):** registro claro de proveedor (`local`, Google Cloud o AWS), región, bucket, clase de almacenamiento y peso real de cada recuerdo.
+- **Seis cuotas independientes:** seguimiento desacoplado para no mezclar usos distintos:
+  - **Almacenamiento**
+  - **Retención**
+  - **Ancho de banda**
+  - **Compartir / TV**
+  - **Tienda**
+  - **Git Pro**
+- **Portal público `/transparency`:** vista abierta con datos estrictamente agregados y anónimos, distribución regional en nube y pesos de referencia para el libro de atribución de costes (`revenue-ledger`).
+
+### Contratos y arquitectura modular
+- **Esquema central validado (`packages/album-schema`):** todos los álbumes, viajes, fotografías, ubicaciones en nube y reportes de transparencia se validan y serializan de forma estricta con TypeScript y Zod.
+- **Diseño modular extensible:** preparado para crecer con nuevas capacidades independientes (sincronización cloud, proyección en TV, tienda de copias/licencias o versionado Git avanzado) sin afectar al flujo principal.
+
+## Stack técnico
 
 - **Monorepo:** `pnpm` workspaces + TypeScript estricto
-- **Contratos centrales:** `packages/album-schema` (`@potoalbum/album-schema`) con validación y serialización en Zod
-- **App web (móvil y escritorio):** `apps/web` (`@potoalbum/web`) con Next.js (App Router), React 19 y Tailwind CSS v4
-- **UI nativa y accesible:** `<dialog>` nativo para visores modales, carga prioritaria de imágenes (`fetchPriority` / `loading="lazy"`) y divulgación progresiva para metadatos técnicos
+- **Esquema y validación:** `@potoalbum/album-schema` (Zod)
+- **Aplicación web:** Next.js (App Router), React 19 y Tailwind CSS v4
 
-## Estructura modular
+## Estructura del repositorio
 
 ```text
 .
 ├── packages/
-│   └── album-schema/     # Contratos centrales: Trip, Album, MediaAsset, StorageLocation, Quotas, TransparencyAggregate
+│   └── album-schema/   # Tipos, validación y serialización central
 └── apps/
-    └── web/              # Experiencia principal (/) y transparencia pública (/transparency)
+    └── web/            # Aplicación web principal (/) y portal público (/transparency)
 ```
 
-## Reglas fijas de desarrollo por ramas
-
-1. **Aislamiento por rama y carpeta:** cada nueva funcionalidad vive en `feat/rama-XX-[slug]` y modifica únicamente su `[carpeta destino]`.
-2. **Contratos centrales:** todo modelo nuevo debe validar y serializar limpio contra `@potoalbum/album-schema`.
-3. **Filtro UX "wow & pleasant":**
-   - Flujo principal (subir y ver recuerdos en móvil y escritorio) sin pasos extra.
-   - Capa técnica (EXIF, Git, venta, trazabilidad avanzada) oculta hasta que el usuario la solicite.
-   - Calma visual: sin ruido visual, avisos invasivos ni botones innecesarios.
-4. **Nube, trazabilidad y transparencia:**
-   - Trazabilidad real de `StorageLocation` (GCP, AWS o sesión local).
-   - Impacto desacoplado en las 6 cuotas independientes: `Almacenamiento`, `Retención`, `Ancho de banda`, `Compartir/TV`, `Tienda` y `Git Pro`.
-   - Datos agregados y anónimos publicables en `/transparency` y pesos de referencia para `revenue-ledger`.
-
-## Inicio rápido
+## Desarrollo local
 
 ```bash
 pnpm install
 pnpm test
 pnpm dev
 ```
+
+Abre `http://localhost:3000` para explorar el álbum y `http://localhost:3000/transparency` para ver el panel de transparencia.
