@@ -18,7 +18,7 @@ export const viewport: Viewport = {
 };
 
 // Minimal synchronous FOUC-prevention script placed immediately after <meta name="color-scheme">
-const COLOR_SCHEME_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}}catch(e){}`;
+const APPEARANCE_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=localStorage.getItem("potoalbum-mood");var ok={"luminous-blue-hour":1,"energy-orange":1,"pop-pink":1,"meadowland":1,"rose-clay":1,"grounded-olive":1,"cloud-dancer":1,"heritage-red":1};if(d&&ok[d]){document.documentElement.setAttribute("data-mood",d);}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <meta name="color-scheme" content="light dark" />
         <script
-          dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_INIT_SCRIPT }}
+          dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT_SCRIPT }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

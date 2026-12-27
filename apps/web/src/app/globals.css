@@ -1,69 +1,67 @@
 @import "tailwindcss";
 
+/*
+ * ============================================================================
+ * POtoalbum Design System — Light/Dark + 8 Mood Palettes + 4-Tier Highlights
+ * ============================================================================
+ * Highlight Priority System:
+ *   P1 (--hl-1-*): Hero / Primary Conversion CTA (highest visual emphasis)
+ *   P2 (--hl-2-*): Structural / Active Emphasis (tabs, progress fills, active controls)
+ *   P3 (--hl-3-*): Contextual / Soft Highlight (badges, PRO chips, soft callouts)
+ *   P4 (--hl-4-*): Ambient / Hairline Accent (focus rings, subtle borders, glows)
+ */
+
 :root {
   color-scheme: light dark;
 
-  /* Raw light & dark semantic palette values */
+  /* 0. Original Alabastro (default neutral editorial mood) */
   --canvas-light: #faf9f6;
   --canvas-dark: #121110;
   --surface-light: #ffffff;
   --surface-dark: #1b1918;
+  --surface-subtle-light: #f4f2ed;
+  --surface-subtle-dark: #24211f;
   --ink-light: #1c1917;
   --ink-dark: #f5f5f4;
-  --muted-light: #78716c;
+  --muted-light: #6b645e;
   --muted-dark: #a8a29e;
   --hairline-light: #e7e5e0;
   --hairline-dark: #2e2b28;
   --accent-light: #292524;
   --accent-dark: #f5f5f4;
+
+  --hl-1-bg-light: #1c1917;
+  --hl-1-fg-light: #fafaf9;
+  --hl-1-hover-light: #292524;
+  --hl-1-bg-dark: #f5f5f4;
+  --hl-1-fg-dark: #121110;
+  --hl-1-hover-dark: #e7e5e4;
+
+  --hl-2-bg-light: #292524;
+  --hl-2-fg-light: #fafaf9;
+  --hl-2-bg-dark: #d6d3d1;
+  --hl-2-fg-dark: #121110;
+
+  --hl-3-bg-light: #f0eee9;
+  --hl-3-fg-light: #292524;
+  --hl-3-border-light: #d6d3cd;
+  --hl-3-bg-dark: #292624;
+  --hl-3-fg-dark: #f5f5f4;
+  --hl-3-border-dark: #3f3b37;
+
+  --hl-4-bg-light: #f5f4f0;
+  --hl-4-border-light: #d6d3cd;
+  --hl-ring-light: #292524;
+  --hl-glow-light: rgb(41 37 36 / 0.1);
+  --hl-4-bg-dark: #22201e;
+  --hl-4-border-dark: #3c3834;
+  --hl-ring-dark: #e7e5e4;
+  --hl-glow-dark: rgb(245 245 244 / 0.12);
+
   --scrollbar-track-light: #f0eee9;
   --scrollbar-track-dark: #181615;
   --scrollbar-thumb-light: #a8a29e;
   --scrollbar-thumb-dark: #57534e;
-
-  /* Default tokens (light fallback for browsers without light-dark()) */
-  --canvas: var(--canvas-light);
-  --surface: var(--surface-light);
-  --ink: var(--ink-light);
-  --muted: var(--muted-light);
-  --hairline: var(--hairline-light);
-  --accent: var(--accent-light);
-  --scrollbar-track: var(--scrollbar-track-light);
-  --scrollbar-thumb: var(--scrollbar-thumb-light);
-
-  @media (prefers-color-scheme: dark) {
-    --canvas: var(--canvas-dark);
-    --surface: var(--surface-dark);
-    --ink: var(--ink-dark);
-    --muted: var(--muted-dark);
-    --hairline: var(--hairline-dark);
-    --accent: var(--accent-dark);
-    --scrollbar-track: var(--scrollbar-track-dark);
-    --scrollbar-thumb: var(--scrollbar-thumb-dark);
-  }
-
-  @supports (color: light-dark(white, black)) {
-    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
-    --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --ink: light-dark(var(--ink-light), var(--ink-dark));
-    --muted: light-dark(var(--muted-light), var(--muted-dark));
-    --hairline: light-dark(var(--hairline-light), var(--hairline-dark));
-    --accent: light-dark(var(--accent-light), var(--accent-dark));
-    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
-    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
-  }
-
-  /* Reflect manual override from <meta name="color-scheme"> back into CSS cascade */
-  &:has(> head > meta[name="color-scheme"][content="dark"]) {
-    color-scheme: dark;
-  }
-
-  &:has(> head > meta[name="color-scheme"][content="light"]) {
-    color-scheme: light;
-  }
-
-  accent-color: var(--accent);
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -74,25 +72,542 @@
   --font-note-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* 1. Luminous Blue Hour (#0B1F4D | #1F5FD6 | #D9E6FF | #F2B86B) */
+:root[data-mood="luminous-blue-hour"] {
+  --canvas-light: #f3f7ff;
+  --canvas-dark: #07132e;
+  --surface-light: #ffffff;
+  --surface-dark: #0b1f4d;
+  --surface-subtle-light: #e8f0ff;
+  --surface-subtle-dark: #122b63;
+  --ink-light: #0b1f4d;
+  --ink-dark: #eef4ff;
+  --muted-light: #3b5282;
+  --muted-dark: #a9c0eb;
+  --hairline-light: #cdddfb;
+  --hairline-dark: #1f3b7a;
+  --accent-light: #1f5fd6;
+  --accent-dark: #f2b86b;
+
+  --hl-1-bg-light: #1f5fd6;
+  --hl-1-fg-light: #ffffff;
+  --hl-1-hover-light: #174bb0;
+  --hl-1-bg-dark: #f2b86b;
+  --hl-1-fg-dark: #0b1f4d;
+  --hl-1-hover-dark: #f6c98b;
+
+  --hl-2-bg-light: #0b1f4d;
+  --hl-2-fg-light: #ffffff;
+  --hl-2-bg-dark: #5b92f5;
+  --hl-2-fg-dark: #07132e;
+
+  --hl-3-bg-light: #d9e6ff;
+  --hl-3-fg-light: #0b1f4d;
+  --hl-3-border-light: #afc8fb;
+  --hl-3-bg-dark: #15316e;
+  --hl-3-fg-dark: #d9e6ff;
+  --hl-3-border-dark: #2a4f9e;
+
+  --hl-4-bg-light: #ebf2ff;
+  --hl-4-border-light: #b8d0fc;
+  --hl-ring-light: #1f5fd6;
+  --hl-glow-light: rgb(242 184 107 / 0.24);
+  --hl-4-bg-dark: #102657;
+  --hl-4-border-dark: #25468c;
+  --hl-ring-dark: #f2b86b;
+  --hl-glow-dark: rgb(242 184 107 / 0.24);
+
+  --scrollbar-track-light: #e6efff;
+  --scrollbar-track-dark: #09183a;
+  --scrollbar-thumb-light: #7da4ea;
+  --scrollbar-thumb-dark: #2b4c94;
+}
+
+/* 2. Energy Orange (#2A1B14 | #FF6A13 | #FFB37A | #FFF3E6) */
+:root[data-mood="energy-orange"] {
+  --canvas-light: #fff3e6;
+  --canvas-dark: #1a110c;
+  --surface-light: #fffbf7;
+  --surface-dark: #2a1b14;
+  --surface-subtle-light: #ffe7d1;
+  --surface-subtle-dark: #36241b;
+  --ink-light: #2a1b14;
+  --ink-dark: #fff3e6;
+  --muted-light: #6e4b3a;
+  --muted-dark: #d8b59f;
+  --hairline-light: #f0d1b8;
+  --hairline-dark: #4b3327;
+  --accent-light: #ff6a13;
+  --accent-dark: #ff6a13;
+
+  --hl-1-bg-light: #ff6a13;
+  --hl-1-fg-light: #2a1b14;
+  --hl-1-hover-light: #eb5b06;
+  --hl-1-bg-dark: #ff6a13;
+  --hl-1-fg-dark: #1a110c;
+  --hl-1-hover-dark: #ff8238;
+
+  --hl-2-bg-light: #2a1b14;
+  --hl-2-fg-light: #fff3e6;
+  --hl-2-bg-dark: #ffb37a;
+  --hl-2-fg-dark: #2a1b14;
+
+  --hl-3-bg-light: #ffd8ba;
+  --hl-3-fg-light: #2a1b14;
+  --hl-3-border-light: #ffb37a;
+  --hl-3-bg-dark: #3f281c;
+  --hl-3-fg-dark: #ffb37a;
+  --hl-3-border-dark: #663f2a;
+
+  --hl-4-bg-light: #ffebd9;
+  --hl-4-border-light: #f2be96;
+  --hl-ring-light: #ff6a13;
+  --hl-glow-light: rgb(255 106 19 / 0.18);
+  --hl-4-bg-dark: #312017;
+  --hl-4-border-dark: #5a3a2a;
+  --hl-ring-dark: #ffb37a;
+  --hl-glow-dark: rgb(255 106 19 / 0.24);
+
+  --scrollbar-track-light: #fcead7;
+  --scrollbar-track-dark: #221610;
+  --scrollbar-thumb-light: #d99b72;
+  --scrollbar-thumb-dark: #6b4735;
+}
+
+/* 3. Pop Pink (#3A0F2B | #FF4F9A | #FFB3D1 | #FFF0F5) */
+:root[data-mood="pop-pink"] {
+  --canvas-light: #fff0f5;
+  --canvas-dark: #210818;
+  --surface-light: #fffafc;
+  --surface-dark: #3a0f2b;
+  --surface-subtle-light: #ffe0ec;
+  --surface-subtle-dark: #4a1538;
+  --ink-light: #3a0f2b;
+  --ink-dark: #fff0f5;
+  --muted-light: #783e63;
+  --muted-dark: #dfb1c7;
+  --hairline-light: #f0c6d7;
+  --hairline-dark: #61234a;
+  --accent-light: #ff4f9a;
+  --accent-dark: #ff4f9a;
+
+  --hl-1-bg-light: #ff4f9a;
+  --hl-1-fg-light: #2b081f;
+  --hl-1-hover-light: #eb3b86;
+  --hl-1-bg-dark: #ff4f9a;
+  --hl-1-fg-dark: #210818;
+  --hl-1-hover-dark: #ff70ad;
+
+  --hl-2-bg-light: #3a0f2b;
+  --hl-2-fg-light: #fff0f5;
+  --hl-2-bg-dark: #ffb3d1;
+  --hl-2-fg-dark: #3a0f2b;
+
+  --hl-3-bg-light: #ffd6e6;
+  --hl-3-fg-light: #3a0f2b;
+  --hl-3-border-light: #ffb3d1;
+  --hl-3-bg-dark: #4f183b;
+  --hl-3-fg-dark: #ffb3d1;
+  --hl-3-border-dark: #7d2c5f;
+
+  --hl-4-bg-light: #ffe6f0;
+  --hl-4-border-light: #f2b7cf;
+  --hl-ring-light: #ff4f9a;
+  --hl-glow-light: rgb(255 79 154 / 0.18);
+  --hl-4-bg-dark: #421231;
+  --hl-4-border-dark: #6e2854;
+  --hl-ring-dark: #ffb3d1;
+  --hl-glow-dark: rgb(255 79 154 / 0.24);
+
+  --scrollbar-track-light: #fce3ec;
+  --scrollbar-track-dark: #2b0b20;
+  --scrollbar-thumb-light: #d98eb0;
+  --scrollbar-thumb-dark: #75305c;
+}
+
+/* 4. Meadowland (#1E3B24 | #5E9C4C | #A9CC7A | #EFF5E4) */
+:root[data-mood="meadowland"] {
+  --canvas-light: #eff5e4;
+  --canvas-dark: #102014;
+  --surface-light: #fafcf6;
+  --surface-dark: #1e3b24;
+  --surface-subtle-light: #e2edd1;
+  --surface-subtle-dark: #26492d;
+  --ink-light: #1e3b24;
+  --ink-dark: #eff5e4;
+  --muted-light: #47664d;
+  --muted-dark: #b6d1aa;
+  --hairline-light: #cbe0b4;
+  --hairline-dark: #335c3b;
+  --accent-light: #5e9c4c;
+  --accent-dark: #a9cc7a;
+
+  --hl-1-bg-light: #5e9c4c;
+  --hl-1-fg-light: #0d2011;
+  --hl-1-hover-light: #4e873e;
+  --hl-1-bg-dark: #a9cc7a;
+  --hl-1-fg-dark: #102014;
+  --hl-1-hover-dark: #bddb93;
+
+  --hl-2-bg-light: #1e3b24;
+  --hl-2-fg-light: #eff5e4;
+  --hl-2-bg-dark: #5e9c4c;
+  --hl-2-fg-dark: #0c1d0f;
+
+  --hl-3-bg-light: #dcebc6;
+  --hl-3-fg-light: #1e3b24;
+  --hl-3-border-light: #a9cc7a;
+  --hl-3-bg-dark: #274b2e;
+  --hl-3-fg-dark: #dcebc6;
+  --hl-3-border-dark: #45784a;
+
+  --hl-4-bg-light: #e6f0d8;
+  --hl-4-border-light: #bad59c;
+  --hl-ring-light: #5e9c4c;
+  --hl-glow-light: rgb(94 156 76 / 0.18);
+  --hl-4-bg-dark: #224228;
+  --hl-4-border-dark: #3c6b45;
+  --hl-ring-dark: #a9cc7a;
+  --hl-glow-dark: rgb(169 204 122 / 0.2);
+
+  --scrollbar-track-light: #e4edd5;
+  --scrollbar-track-dark: #152b1a;
+  --scrollbar-thumb-light: #8db37c;
+  --scrollbar-thumb-dark: #3f6e49;
+}
+
+/* 5. Rose Clay (#3B2A26 | #A8664F | #D4A08A | #F1E3D8) */
+:root[data-mood="rose-clay"] {
+  --canvas-light: #f1e3d8;
+  --canvas-dark: #1f1614;
+  --surface-light: #faf4ee;
+  --surface-dark: #3b2a26;
+  --surface-subtle-light: #e8d4c5;
+  --surface-subtle-dark: #4a3530;
+  --ink-light: #3b2a26;
+  --ink-dark: #f1e3d8;
+  --muted-light: #6b5049;
+  --muted-dark: #d1b7a9;
+  --hairline-light: #d9bfb0;
+  --hairline-dark: #5c433c;
+  --accent-light: #a8664f;
+  --accent-dark: #d4a08a;
+
+  --hl-1-bg-light: #a8664f;
+  --hl-1-fg-light: #ffffff;
+  --hl-1-hover-light: #8f5440;
+  --hl-1-bg-dark: #d4a08a;
+  --hl-1-fg-dark: #1f1614;
+  --hl-1-hover-dark: #e1b5a2;
+
+  --hl-2-bg-light: #3b2a26;
+  --hl-2-fg-light: #f1e3d8;
+  --hl-2-bg-dark: #a8664f;
+  --hl-2-fg-dark: #ffffff;
+
+  --hl-3-bg-light: #e6c8b8;
+  --hl-3-fg-light: #3b2a26;
+  --hl-3-border-light: #d4a08a;
+  --hl-3-bg-dark: #4b352f;
+  --hl-3-fg-dark: #f1e3d8;
+  --hl-3-border-dark: #735045;
+
+  --hl-4-bg-light: #ecd9cc;
+  --hl-4-border-light: #d4b09d;
+  --hl-ring-light: #a8664f;
+  --hl-glow-light: rgb(168 102 79 / 0.18);
+  --hl-4-bg-dark: #422f2a;
+  --hl-4-border-dark: #664a42;
+  --hl-ring-dark: #d4a08a;
+  --hl-glow-dark: rgb(212 160 138 / 0.2);
+
+  --scrollbar-track-light: #e8d8cc;
+  --scrollbar-track-dark: #291d1a;
+  --scrollbar-thumb-light: #b89182;
+  --scrollbar-thumb-dark: #6b4e46;
+}
+
+/* 6. Grounded Olive (#3A382F | #615E50 | #E0DDBD | #F7F5EC) */
+:root[data-mood="grounded-olive"] {
+  --canvas-light: #f7f5ec;
+  --canvas-dark: #1c1b17;
+  --surface-light: #fcfbf7;
+  --surface-dark: #2c2a23;
+  --surface-subtle-light: #ece9d5;
+  --surface-subtle-dark: #3a382f;
+  --ink-light: #3a382f;
+  --ink-dark: #f7f5ec;
+  --muted-light: #615e50;
+  --muted-dark: #c4c1ae;
+  --hairline-light: #ddd9be;
+  --hairline-dark: #4c4a3e;
+  --accent-light: #615e50;
+  --accent-dark: #e0ddbd;
+
+  --hl-1-bg-light: #3a382f;
+  --hl-1-fg-light: #f7f5ec;
+  --hl-1-hover-light: #4e4b3f;
+  --hl-1-bg-dark: #e0ddbd;
+  --hl-1-fg-dark: #1c1b17;
+  --hl-1-hover-dark: #ece9cf;
+
+  --hl-2-bg-light: #615e50;
+  --hl-2-fg-light: #f7f5ec;
+  --hl-2-bg-dark: #b5b196;
+  --hl-2-fg-dark: #1c1b17;
+
+  --hl-3-bg-light: #e0ddbd;
+  --hl-3-fg-light: #3a382f;
+  --hl-3-border-light: #c9c59f;
+  --hl-3-bg-dark: #3a382f;
+  --hl-3-fg-dark: #e0ddbd;
+  --hl-3-border-dark: #5c594b;
+
+  --hl-4-bg-light: #eeecdc;
+  --hl-4-border-light: #d2ceaf;
+  --hl-ring-light: #615e50;
+  --hl-glow-light: rgb(97 94 80 / 0.16);
+  --hl-4-bg-dark: #333129;
+  --hl-4-border-dark: #524f42;
+  --hl-ring-dark: #e0ddbd;
+  --hl-glow-dark: rgb(224 221 189 / 0.16);
+
+  --scrollbar-track-light: #edeae0;
+  --scrollbar-track-dark: #23221c;
+  --scrollbar-thumb-light: #9c9883;
+  --scrollbar-thumb-dark: #575447;
+}
+
+/* 7. Cloud Dancer, Reworked (#1C1C1E | #FF5A1F | #D8D4CC | #F0EEE9) */
+:root[data-mood="cloud-dancer"] {
+  --canvas-light: #f0eee9;
+  --canvas-dark: #111113;
+  --surface-light: #fafaf8;
+  --surface-dark: #1c1c1e;
+  --surface-subtle-light: #e4e1da;
+  --surface-subtle-dark: #27272a;
+  --ink-light: #1c1c1e;
+  --ink-dark: #f0eee9;
+  --muted-light: #5a5854;
+  --muted-dark: #b5b1a8;
+  --hairline-light: #d8d4cc;
+  --hairline-dark: #36363a;
+  --accent-light: #ff5a1f;
+  --accent-dark: #ff5a1f;
+
+  --hl-1-bg-light: #ff5a1f;
+  --hl-1-fg-light: #1c1c1e;
+  --hl-1-hover-light: #e6480e;
+  --hl-1-bg-dark: #ff5a1f;
+  --hl-1-fg-dark: #111113;
+  --hl-1-hover-dark: #ff7542;
+
+  --hl-2-bg-light: #1c1c1e;
+  --hl-2-fg-light: #f0eee9;
+  --hl-2-bg-dark: #d8d4cc;
+  --hl-2-fg-dark: #1c1c1e;
+
+  --hl-3-bg-light: #e4e0d8;
+  --hl-3-fg-light: #1c1c1e;
+  --hl-3-border-light: #cbc6bc;
+  --hl-3-bg-dark: #2c2725;
+  --hl-3-fg-dark: #f0eee9;
+  --hl-3-border-dark: #543e34;
+
+  --hl-4-bg-light: #e8e5de;
+  --hl-4-border-light: #d1cdc4;
+  --hl-ring-light: #ff5a1f;
+  --hl-glow-light: rgb(255 90 31 / 0.16);
+  --hl-4-bg-dark: #232326;
+  --hl-4-border-dark: #3f3f44;
+  --hl-ring-dark: #ff5a1f;
+  --hl-glow-dark: rgb(255 90 31 / 0.22);
+
+  --scrollbar-track-light: #e6e3dc;
+  --scrollbar-track-dark: #18181a;
+  --scrollbar-thumb-light: #9e9a92;
+  --scrollbar-thumb-dark: #4b4b52;
+}
+
+/* 8. Heritage Red (#1A1414 | #8E1B1F | #D7262E | #F6EBDD) */
+:root[data-mood="heritage-red"] {
+  --canvas-light: #f6ebdd;
+  --canvas-dark: #140f0f;
+  --surface-light: #fdf8f2;
+  --surface-dark: #211818;
+  --surface-subtle-light: #ede0cf;
+  --surface-subtle-dark: #2e2021;
+  --ink-light: #1a1414;
+  --ink-dark: #f6ebdd;
+  --muted-light: #644e4c;
+  --muted-dark: #cbb7ad;
+  --hairline-light: #dfcfc0;
+  --hairline-dark: #442f30;
+  --accent-light: #8e1b1f;
+  --accent-dark: #d7262e;
+
+  --hl-1-bg-light: #8e1b1f;
+  --hl-1-fg-light: #fff8f2;
+  --hl-1-hover-light: #731317;
+  --hl-1-bg-dark: #d7262e;
+  --hl-1-fg-dark: #ffffff;
+  --hl-1-hover-dark: #e83a42;
+
+  --hl-2-bg-light: #d7262e;
+  --hl-2-fg-light: #ffffff;
+  --hl-2-bg-dark: #f6ebdd;
+  --hl-2-fg-dark: #1a1414;
+
+  --hl-3-bg-light: #f0d6ce;
+  --hl-3-fg-light: #6e1316;
+  --hl-3-border-light: #dfb4aa;
+  --hl-3-bg-dark: #3d1a1c;
+  --hl-3-fg-dark: #f6ebdd;
+  --hl-3-border-dark: #732529;
+
+  --hl-4-bg-light: #f2e2d4;
+  --hl-4-border-light: #d9c0b2;
+  --hl-ring-light: #8e1b1f;
+  --hl-glow-light: rgb(215 38 46 / 0.16);
+  --hl-4-bg-dark: #2b1d1e;
+  --hl-4-border-dark: #543234;
+  --hl-ring-dark: #d7262e;
+  --hl-glow-dark: rgb(215 38 46 / 0.24);
+
+  --scrollbar-track-light: #ede0d1;
+  --scrollbar-track-dark: #1c1414;
+  --scrollbar-thumb-light: #b5948d;
+  --scrollbar-thumb-dark: #693b3d;
+}
+
+/* ============================================================================
+ * Live Token Resolution (Light / Dark / System via light-dark() + fallback)
+ * ============================================================================ */
+:root {
+  --canvas: var(--canvas-light);
+  --surface: var(--surface-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --hairline: var(--hairline-light);
+  --accent: var(--accent-light);
+
+  --hl-1-bg: var(--hl-1-bg-light);
+  --hl-1-fg: var(--hl-1-fg-light);
+  --hl-1-hover: var(--hl-1-hover-light);
+  --hl-2-bg: var(--hl-2-bg-light);
+  --hl-2-fg: var(--hl-2-fg-light);
+  --hl-3-bg: var(--hl-3-bg-light);
+  --hl-3-fg: var(--hl-3-fg-light);
+  --hl-3-border: var(--hl-3-border-light);
+  --hl-4-bg: var(--hl-4-bg-light);
+  --hl-4-border: var(--hl-4-border-light);
+  --hl-ring: var(--hl-ring-light);
+  --hl-glow: var(--hl-glow-light);
+
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --canvas: var(--canvas-dark);
+    --surface: var(--surface-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --hairline: var(--hairline-dark);
+    --accent: var(--accent-dark);
+
+    --hl-1-bg: var(--hl-1-bg-dark);
+    --hl-1-fg: var(--hl-1-fg-dark);
+    --hl-1-hover: var(--hl-1-hover-dark);
+    --hl-2-bg: var(--hl-2-bg-dark);
+    --hl-2-fg: var(--hl-2-fg-dark);
+    --hl-3-bg: var(--hl-3-bg-dark);
+    --hl-3-fg: var(--hl-3-fg-dark);
+    --hl-3-border: var(--hl-3-border-dark);
+    --hl-4-bg: var(--hl-4-bg-dark);
+    --hl-4-border: var(--hl-4-border-dark);
+    --hl-ring: var(--hl-ring-dark);
+    --hl-glow: var(--hl-glow-dark);
+
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --hairline: light-dark(var(--hairline-light), var(--hairline-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+
+    --hl-1-bg: light-dark(var(--hl-1-bg-light), var(--hl-1-bg-dark));
+    --hl-1-fg: light-dark(var(--hl-1-fg-light), var(--hl-1-fg-dark));
+    --hl-1-hover: light-dark(var(--hl-1-hover-light), var(--hl-1-hover-dark));
+    --hl-2-bg: light-dark(var(--hl-2-bg-light), var(--hl-2-bg-dark));
+    --hl-2-fg: light-dark(var(--hl-2-fg-light), var(--hl-2-fg-dark));
+    --hl-3-bg: light-dark(var(--hl-3-bg-light), var(--hl-3-bg-dark));
+    --hl-3-fg: light-dark(var(--hl-3-fg-light), var(--hl-3-fg-dark));
+    --hl-3-border: light-dark(var(--hl-3-border-light), var(--hl-3-border-dark));
+    --hl-4-bg: light-dark(var(--hl-4-bg-light), var(--hl-4-bg-dark));
+    --hl-4-border: light-dark(var(--hl-4-border-light), var(--hl-4-border-dark));
+    --hl-ring: light-dark(var(--hl-ring-light), var(--hl-ring-dark));
+    --hl-glow: light-dark(var(--hl-glow-light), var(--hl-glow-dark));
+
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
 /*
- * Adaptive dark-mode surface & ink ramp for Tailwind utility classes across app chrome,
- * forms, cards, modals, and status badges. Triggers when OS is dark (unless pinned to light)
- * OR when user explicitly pins dark mode.
+ * Harmonize Tailwind stone/white chrome utilities with the active Mood
+ * (in oklab, never oklch with neutrals — per Modern Web Guidance)
+ */
+:root[data-mood] {
+  --color-white: var(--surface);
+  --color-stone-50: var(--surface-subtle);
+  --color-stone-100: color-mix(in oklab, var(--surface-subtle) 72%, var(--hairline));
+  --color-stone-200: var(--hairline);
+  --color-stone-300: color-mix(in oklab, var(--hairline) 74%, var(--muted));
+  --color-stone-400: color-mix(in oklab, var(--muted) 72%, var(--surface));
+  --color-stone-500: var(--muted);
+  --color-stone-600: color-mix(in oklab, var(--muted) 45%, var(--ink));
+  --color-stone-700: color-mix(in oklab, var(--muted) 26%, var(--ink));
+  --color-stone-800: color-mix(in oklab, var(--muted) 12%, var(--ink));
+  --color-stone-900: var(--ink);
+  --color-stone-950: var(--ink);
+}
+
+/*
+ * Adaptive dark-mode surface & semantic status ramp for Tailwind utilities
  */
 @media (prefers-color-scheme: dark) {
   :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
-    --color-white: #1b1918;
-    --color-stone-50: #22201e;
-    --color-stone-100: #292624;
-    --color-stone-200: #383330;
-    --color-stone-300: #4c4642;
-    --color-stone-400: #878079;
-    --color-stone-500: #a8a29e;
-    --color-stone-600: #c7c2bc;
-    --color-stone-700: #d6d3d1;
-    --color-stone-800: #e7e5e4;
-    --color-stone-900: #f5f5f4;
-    --color-stone-950: #fafaf9;
+    --color-white: var(--surface);
+    --color-stone-50: var(--surface-subtle);
+    --color-stone-100: color-mix(in oklab, var(--surface-subtle) 75%, var(--hairline));
+    --color-stone-200: var(--hairline);
+    --color-stone-300: color-mix(in oklab, var(--hairline) 72%, var(--muted));
+    --color-stone-400: color-mix(in oklab, var(--muted) 78%, var(--surface));
+    --color-stone-500: var(--muted);
+    --color-stone-600: color-mix(in oklab, var(--muted) 45%, var(--ink));
+    --color-stone-700: color-mix(in oklab, var(--muted) 24%, var(--ink));
+    --color-stone-800: color-mix(in oklab, var(--muted) 12%, var(--ink));
+    --color-stone-900: var(--ink);
+    --color-stone-950: var(--ink);
 
     --color-emerald-50: #0d261f;
     --color-emerald-100: #11342a;
@@ -123,18 +638,18 @@
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-  --color-white: #1b1918;
-  --color-stone-50: #22201e;
-  --color-stone-100: #292624;
-  --color-stone-200: #383330;
-  --color-stone-300: #4c4642;
-  --color-stone-400: #878079;
-  --color-stone-500: #a8a29e;
-  --color-stone-600: #c7c2bc;
-  --color-stone-700: #d6d3d1;
-  --color-stone-800: #e7e5e4;
-  --color-stone-900: #f5f5f4;
-  --color-stone-950: #fafaf9;
+  --color-white: var(--surface);
+  --color-stone-50: var(--surface-subtle);
+  --color-stone-100: color-mix(in oklab, var(--surface-subtle) 75%, var(--hairline));
+  --color-stone-200: var(--hairline);
+  --color-stone-300: color-mix(in oklab, var(--hairline) 72%, var(--muted));
+  --color-stone-400: color-mix(in oklab, var(--muted) 78%, var(--surface));
+  --color-stone-500: var(--muted);
+  --color-stone-600: color-mix(in oklab, var(--muted) 45%, var(--ink));
+  --color-stone-700: color-mix(in oklab, var(--muted) 24%, var(--ink));
+  --color-stone-800: color-mix(in oklab, var(--muted) 12%, var(--ink));
+  --color-stone-900: var(--ink);
+  --color-stone-950: var(--ink);
 
   --color-emerald-50: #0d261f;
   --color-emerald-100: #11342a;
@@ -166,7 +681,7 @@
 /*
  * Component-specific theme isolation for photographer-authored palettes,
  * retro photo frames, typographic notes, and styled gallery cards so they always
- * render with exact author-chosen colors regardless of global light/dark mode.
+ * render with exact author-chosen colors regardless of global mood or dark mode.
  */
 [data-preserve-palette="true"] {
   --color-white: #ffffff;
@@ -181,6 +696,85 @@
   --color-stone-800: #292524;
   --color-stone-900: #1c1917;
   --color-stone-950: #0c0a09;
+}
+
+/* ============================================================================
+ * 4-Tier Semantic Highlight Priority Classes
+ * ============================================================================ */
+
+/* Priority 1 — Hero / Primary Conversion CTA */
+.hl-p1 {
+  background-color: var(--hl-1-bg);
+  color: var(--hl-1-fg);
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.hl-p1:hover:not(:disabled) {
+  background-color: var(--hl-1-hover);
+}
+.hl-p1:focus-visible {
+  outline: 2px solid var(--hl-ring);
+  outline-offset: 2px;
+}
+
+/* Priority 2 — Structural / Active Emphasis (tabs, progress fills, selected chips) */
+.hl-p2 {
+  background-color: var(--hl-2-bg);
+  color: var(--hl-2-fg);
+  border: 1px solid transparent;
+}
+
+.hl-p2-bar {
+  background-color: var(--hl-2-bg);
+}
+
+/* Priority 3 — Contextual / Soft Highlight (badges, PRO pills, callout surfaces) */
+.hl-p3 {
+  background-color: var(--hl-3-bg);
+  color: var(--hl-3-fg);
+  border: 1px solid var(--hl-3-border);
+}
+
+/* Priority 4 — Ambient / Hairline Accent (subtle surface tint, focus rings) */
+.hl-p4 {
+  background-color: var(--hl-4-bg);
+  border: 1px solid var(--hl-4-border);
+}
+
+/* Swatch dots keep true hexes in Forced Colors Mode (per Modern Web Guidance) */
+.mood-swatch-dot {
+  forced-color-adjust: none;
+}
+
+@media (forced-colors: active) {
+  .hl-p1,
+  .hl-p2 {
+    border: 1px solid ButtonText;
+  }
+  .hl-p3,
+  .hl-p4 {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ============================================================================
+ * Native Popover Appearance Menu (Viewport-Aware Anchor Positioning + Fallback)
+ * ============================================================================ */
+@supports (position-area: block-end) {
+  [popover].appearance-popover {
+    inset: auto;
+    margin: 0.5rem 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].appearance-popover {
+    position: fixed;
+    inset: 4.5rem 1rem auto auto;
+    margin: 0;
+  }
 }
 
 /* Theme toggle icon visibility driven purely by CSS color-scheme state (zero flicker) */
@@ -233,24 +827,4 @@ dialog::backdrop {
   overscroll-behavior: contain;
   background-color: rgb(12 10 9 / 0.58);
   backdrop-filter: blur(4px);
-}
-
-/* Mandatory scroll containment for native modal <dialog> */
-dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  max-width: min(94vw, 68rem);
-  max-height: 92dvh;
-  width: 100%;
-  overflow: visible;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: rgba(12, 10, 9, 0.78);
-  backdrop-filter: blur(10px);
 }

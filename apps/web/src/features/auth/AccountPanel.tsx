@@ -384,7 +384,7 @@ export function AccountPanel({
               onClick={() => setActiveTab(id)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium transition-colors sm:rounded-full ${
                 active
-                  ? "bg-stone-900 text-stone-50 shadow-2xs"
+                  ? "hl-p2 shadow-2xs"
                   : "text-stone-600 hover:bg-stone-100 hover:text-stone-900"
               }`}
             >
@@ -668,17 +668,17 @@ export function AccountPanel({
         aria-labelledby="appearance-heading"
         className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
       >
-        <h2
-          id="appearance-heading"
-          className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
-        >
-          Apariencia de la aplicación
-        </h2>
-        <p className="mt-1 text-xs text-stone-500">
-          Elige si POtoalbum sigue el modo de tu sistema o prefieres fijarlo en
-          claro u oscuro. Las paletas personalizadas de tus galerías y viajes se
-          respetan siempre intactas.
-        </p>
+          <h2
+            id="appearance-heading"
+            className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+          >
+            Apariencia, Mood y destacados
+          </h2>
+          <p className="mt-1 text-xs text-stone-500">
+            Combina modo claro, oscuro o sistema con tu paleta de mood favorita
+            o déjalo al azar. Las paletas personalizadas de tus galerías y
+            viajes se respetan siempre intactas.
+          </p>
         <div className="mt-4">
           <ThemePreferenceControl />
         </div>
@@ -722,7 +722,7 @@ export function AccountPanel({
             className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
               isPremium
                 ? "border border-[var(--hairline)] bg-stone-50 text-stone-800 hover:bg-stone-100"
-                : "bg-stone-900 text-stone-50 hover:bg-stone-800"
+                : "hl-p1"
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

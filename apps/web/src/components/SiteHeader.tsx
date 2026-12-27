@@ -71,7 +71,7 @@ export function SiteHeader({
                 {isPremium && (
                   <span
                     title="POtoalbum Premium · Sin anuncios"
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-900"
+                    className="hl-p3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
                   >
                     <Crown className="h-2.5 w-2.5" aria-hidden="true" />
                     <span>PRO</span>
@@ -81,7 +81,7 @@ export function SiteHeader({
               <ThemeToggle />
               <Link
                 href="/create"
-                className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
+                className="hl-p1 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Nuevo viaje</span>
@@ -116,7 +116,7 @@ export function SiteHeader({
               </Link>
               <Link
                 href="/login?mode=signup"
-                className="inline-flex items-center rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
+                className="hl-p1 inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
               >
                 Empezar
               </Link>

@@ -444,7 +444,7 @@ export function DashboardView({
 
         <Link
           href="/create"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-stone-900 px-5 py-2.5 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
+          className="hl-p1 inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Crear galería o viaje</span>
@@ -614,7 +614,7 @@ export function DashboardView({
                 </p>
                 <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
                   <div
-                    className="h-full rounded-full bg-stone-800 transition-all"
+                    className="hl-p2-bar h-full rounded-full transition-all"
                     style={{
                       width: `${Math.max(percent, quota.used > 0 ? 4 : 0)}%`,
                     }}
@@ -829,7 +829,7 @@ export function DashboardView({
                 onClick={() => setSelectedGalleryId("all")}
                 className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                   selectedGalleryId === "all"
-                    ? "bg-stone-900 text-stone-50"
+                    ? "hl-p2"
                     : "border border-stone-200 bg-white text-stone-600 hover:text-stone-900"
                 }`}
               >
@@ -842,7 +842,7 @@ export function DashboardView({
                   onClick={() => setSelectedGalleryId(gallery.id)}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     selectedGalleryId === gallery.id
-                      ? "bg-stone-900 text-stone-50"
+                      ? "hl-p2"
                       : "border border-stone-200 bg-white text-stone-600 hover:text-stone-900"
                   }`}
                 >
