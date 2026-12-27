@@ -1,5 +1,6 @@
 import {
   ALBUM_SCHEMA_VERSION,
+  DEFAULT_GALLERY_CATEGORY_META,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
   DEFAULT_MEDIA_PRESENTATION,
@@ -13,6 +14,7 @@ import {
   parseAwsScalingResult,
   parseEscrowOrder,
   parseGallery,
+  parseGalleryCategoryMeta,
   parseGearList,
   parseMarketplaceListing,
   parseMediaAsset,
@@ -66,7 +68,13 @@ export interface GalleryRow {
   slug: string;
   title: string;
   description: string | null;
+  category?: string | null;
   visibility: string;
+  share_token?: string | null;
+  share_mode?: string | null;
+  share_expires_at?: string | null;
+  category_meta?: Record<string, unknown> | null;
+  linked_gear_ids?: unknown;
   cover_url: string | null;
   layout_config?: Record<string, unknown> | null;
   created_at: string;
@@ -216,6 +224,12 @@ export function extractSubscriptionState(
 }
 
 export function mapGalleryRow(row: GalleryRow): Gallery {
+  const safeLinkedGearIds = Array.isArray(row.linked_gear_ids)
+    ? row.linked_gear_ids.filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      )
+    : [];
+
   return parseGallery({
     schemaVersion: ALBUM_SCHEMA_VERSION,
     id: row.id,
@@ -223,7 +237,24 @@ export function mapGalleryRow(row: GalleryRow): Gallery {
     slug: row.slug,
     title: row.title,
     description: row.description,
+    category: row.category ?? "trip",
     visibility: row.visibility,
+    shareToken: row.share_token ?? null,
+    shareMode:
+      row.share_mode === "indefinite" ||
+      row.share_mode === "timed" ||
+      row.share_mode === "private"
+        ? row.share_mode
+        : row.visibility === "shared" || row.visibility === "public"
+          ? "indefinite"
+          : "private",
+    shareExpiresAt: row.share_expires_at
+      ? new Date(row.share_expires_at).toISOString()
+      : null,
+    categoryMeta: row.category_meta
+      ? parseGalleryCategoryMeta(row.category_meta)
+      : DEFAULT_GALLERY_CATEGORY_META,
+    linkedGearIds: safeLinkedGearIds,
     coverUrl: row.cover_url,
     layoutConfig: row.layout_config
       ? parseTripLayoutConfig(row.layout_config)

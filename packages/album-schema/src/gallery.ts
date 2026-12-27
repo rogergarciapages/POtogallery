@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  GalleryCategoryMetaSchema,
+  GalleryCategorySchema,
+  GalleryShareModeSchema,
+} from "./gallery-categories.js";
 import { GearItemSchema } from "./gear.js";
 import { TripLayoutConfigSchema } from "./layout.js";
 import {
@@ -49,7 +54,13 @@ export const GallerySchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
   title: z.string().min(1).max(120),
   description: z.string().max(320).nullable().optional(),
+  category: GalleryCategorySchema.default("trip"),
   visibility: GalleryVisibilitySchema.default("private"),
+  shareToken: z.string().min(1).nullable().optional(),
+  shareMode: GalleryShareModeSchema.default("private"),
+  shareExpiresAt: z.string().datetime().nullable().optional(),
+  categoryMeta: GalleryCategoryMetaSchema.optional(),
+  linkedGearIds: z.array(z.string().min(1)).default([]),
   coverUrl: z.string().min(1).nullable().optional(),
   layoutConfig: TripLayoutConfigSchema.optional(),
   createdAt: z.string().datetime(),

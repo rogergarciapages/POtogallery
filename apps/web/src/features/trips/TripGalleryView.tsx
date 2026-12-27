@@ -66,6 +66,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
+import { GalleryCategoryCard } from "@/features/galleries/GalleryCategoryCard";
 import { EditorModal } from "@/features/trips/EditorModal";
 import { FullWidthTitle } from "@/features/trips/FullWidthTitle";
 import {
@@ -943,12 +944,18 @@ export function TripGalleryView({
       const supabase = createClient();
 
       if (editingNoteAssetId) {
+        const existingAsset = memories.find((m) => m.id === editingNoteAssetId);
+        const nextPresentation = {
+          ...(existingAsset?.presentation ?? DEFAULT_MEDIA_PRESENTATION),
+          fullWidth: validatedNote.fullWidth ?? false,
+        };
         const { data, error } = await supabase
           .from("trip_memories")
           .update({
             alt: altText,
             caption: caption || null,
             bytes,
+            presentation: nextPresentation,
             note_content: validatedNote,
           })
           .eq("id", editingNoteAssetId)
@@ -999,7 +1006,10 @@ export function TripGalleryView({
           preview_url: `note://${noteSlugId}`,
           visibility: trip.visibility ?? "private",
           storage_location: storageLocation,
-          presentation: DEFAULT_MEDIA_PRESENTATION,
+          presentation: {
+            ...DEFAULT_MEDIA_PRESENTATION,
+            fullWidth: validatedNote.fullWidth ?? false,
+          },
           note_content: validatedNote,
         })
         .select("*")
@@ -1641,6 +1651,18 @@ export function TripGalleryView({
             )}
         </section>
 
+        {/* Parent gallery category card (e.g. Event Date/Time full or partial width, Client, Merch/Pixabay) */}
+        {currentParentGallery && (
+          <div className="mb-8">
+            <GalleryCategoryCard
+              category={currentParentGallery.category ?? "trip"}
+              meta={currentParentGallery.categoryMeta}
+              galleryTitle={currentParentGallery.title}
+              isDarkCanvas={appearance.isDark}
+            />
+          </div>
+        )}
+
         {isDraggingFiles && canEdit && (
           <div
             aria-live="polite"
@@ -1747,6 +1769,14 @@ export function TripGalleryView({
                           })
                         }
                         onEdit={() => setStylingAssetId(asset.id)}
+                        onEditNoteText={
+                          asset.mimeType === "text/markdown"
+                            ? () => {
+                                setEditingNoteAssetId(asset.id);
+                                setNoteModalOpen(true);
+                              }
+                            : undefined
+                        }
                         onShowTechnicalDetails={() =>
                           setTechnicalAssetId(asset.id)
                         }

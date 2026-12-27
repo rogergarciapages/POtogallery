@@ -2,10 +2,15 @@
 
 import {
   DEFAULT_AWS_REGION,
+  DEFAULT_GALLERY_CATEGORY_META,
+  GALLERY_CATEGORY_CATALOG,
   getAwsRegionSpec,
+  parseGalleryCategoryMeta,
   resolveTripDefaultLimits,
   type AwsRegionCode,
   type Gallery,
+  type GalleryCategory,
+  type GalleryShareMode,
   type GalleryVisibility,
 } from "@potoalbum/album-schema";
 import {
@@ -75,8 +80,17 @@ export function CreateGalleryOrTripForm({
   // Gallery form state
   const [galleryTitle, setGalleryTitle] = useState("");
   const [galleryDescription, setGalleryDescription] = useState("");
+  const [galleryCategory, setGalleryCategory] =
+    useState<GalleryCategory>("trip");
   const [galleryVisibility, setGalleryVisibility] =
     useState<GalleryVisibility>("private");
+  const [galleryShareMode, setGalleryShareMode] =
+    useState<GalleryShareMode>("private");
+  const [galleryShareExpiresDate, setGalleryShareExpiresDate] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [eventStartTime, setEventStartTime] = useState("");
+  const [eventVenue, setEventVenue] = useState("");
+  const [enableGeneralMerch, setEnableGeneralMerch] = useState(true);
 
   // Trip form state
   const [selectedGalleryId, setSelectedGalleryId] = useState<string>(() => {
@@ -117,6 +131,37 @@ export function CreateGalleryOrTripForm({
       const supabase = createClient();
       const baseSlug = slugify(galleryTitle, "galeria");
       const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+      const shareExpiresAtIso =
+        galleryShareMode === "timed"
+          ? galleryShareExpiresDate
+            ? new Date(`${galleryShareExpiresDate}T23:59:59.000Z`).toISOString()
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          : null;
+      const effectiveVisibility: GalleryVisibility =
+        galleryShareMode === "private"
+          ? "private"
+          : galleryVisibility === "public"
+            ? "public"
+            : "shared";
+
+      const categoryMeta = parseGalleryCategoryMeta({
+        ...DEFAULT_GALLERY_CATEGORY_META,
+        cardWidth: "full",
+        showCategoryCard: true,
+        ...(galleryCategory === "event"
+          ? {
+              eventDate: eventDate || null,
+              eventStartTime: eventStartTime || null,
+              eventVenue: eventVenue.trim() || null,
+            }
+          : {}),
+        ...(galleryCategory === "general"
+          ? {
+              merchEnabled: enableGeneralMerch,
+              enabledMerchProducts: ["print", "mug", "tshirt", "calendar"],
+            }
+          : {}),
+      });
 
       const { data, error } = await supabase
         .from("galleries")
@@ -125,7 +170,11 @@ export function CreateGalleryOrTripForm({
           slug: uniqueSlug,
           title: galleryTitle.trim(),
           description: galleryDescription.trim() || null,
-          visibility: galleryVisibility,
+          category: galleryCategory,
+          visibility: effectiveVisibility,
+          share_mode: galleryShareMode,
+          share_expires_at: shareExpiresAtIso,
+          category_meta: categoryMeta,
         })
         .select("*")
         .single();
@@ -541,30 +590,25 @@ export function CreateGalleryOrTripForm({
 
           <fieldset>
             <legend className="text-xs font-medium text-stone-700">
-              Privacidad de la galería
+              Categoría de galería
             </legend>
-            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              {VISIBILITY_OPTIONS.map(({ value, label, description, Icon }) => {
-                const active = galleryVisibility === value;
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {GALLERY_CATEGORY_CATALOG.map((cat) => {
+                const active = galleryCategory === cat.id;
                 return (
                   <button
-                    key={value}
+                    key={cat.id}
                     type="button"
-                    onClick={() => setGalleryVisibility(value)}
-                    className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-colors ${
+                    onClick={() => setGalleryCategory(cat.id)}
+                    className={`cursor-pointer rounded-2xl border p-3 text-left transition-colors ${
                       active
-                        ? "border-stone-900 bg-stone-900 text-stone-50"
+                        ? "hl-p2"
                         : "border-stone-200 bg-stone-50/50 text-stone-800 hover:border-stone-400"
                     }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    <p className="mt-2 text-xs font-semibold">{label}</p>
-                    <p
-                      className={`mt-1 text-[11px] leading-snug ${
-                        active ? "text-stone-300" : "text-stone-500"
-                      }`}
-                    >
-                      {description}
+                    <p className="text-xs font-semibold">{cat.shortLabel}</p>
+                    <p className="mt-0.5 text-[10px] leading-snug opacity-80">
+                      {cat.highlights}
                     </p>
                   </button>
                 );
@@ -572,54 +616,116 @@ export function CreateGalleryOrTripForm({
             </div>
           </fieldset>
 
-          {/* Discreet on-demand AWS region disclosure (zero friction by default) */}
-          <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)]/70 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs text-stone-700">
-                <Globe2
-                  className="h-4 w-4 shrink-0 text-[var(--accent)]"
-                  aria-hidden="true"
+          {galleryCategory === "event" && (
+            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)] p-4 sm:grid-cols-3">
+              <label className="block text-xs">
+                <span className="text-stone-600">Fecha del evento</span>
+                <input
+                  type="date"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs"
                 />
-                <span>
-                  Zona AWS del viaje:{" "}
-                  <strong className="font-semibold text-stone-900">
-                    {getAwsRegionSpec(tripAwsRegion).shortLabel}
-                  </strong>{" "}
-                  <span className="font-mono text-[11px] text-stone-500">
-                    ({tripAwsRegion})
-                  </span>
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-expanded={showRegionPicker}
-                onClick={() => setShowRegionPicker((prev) => !prev)}
-                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-900"
-              >
-                <span>{showRegionPicker ? "Ocultar zonas" : "Cambiar zona"}</span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
-                    showRegionPicker ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
+              </label>
+              <label className="block text-xs">
+                <span className="text-stone-600">Hora inicio</span>
+                <input
+                  type="time"
+                  value={eventStartTime}
+                  onChange={(e) => setEventStartTime(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs"
                 />
-              </button>
+              </label>
+              <label className="block text-xs">
+                <span className="text-stone-600">Lugar</span>
+                <input
+                  type="text"
+                  placeholder="Ej. Barcelona"
+                  value={eventVenue}
+                  onChange={(e) => setEventVenue(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs"
+                />
+              </label>
             </div>
+          )}
 
-            {showRegionPicker && (
-              <div className="mt-3.5 space-y-2.5 border-t border-[var(--hairline)] pt-3.5">
-                <p className="text-[11px] leading-relaxed text-stone-500">
-                  La zona queda fijada para este viaje al crearlo (evitando
-                  costes de transferencia entre regiones al subir tus fotos).
-                </p>
-                <AwsRegionSelector
-                  value={tripAwsRegion}
-                  onChange={setTripAwsRegion}
-                  compact
+          {galleryCategory === "general" && (
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)] p-4 text-xs font-medium text-stone-800">
+              <input
+                type="checkbox"
+                checked={enableGeneralMerch}
+                onChange={(e) => setEnableGeneralMerch(e.target.checked)}
+              />
+              <span>
+                Habilitar tienda de obra y merchandising (prints, mugs,
+                camisetas, calendarios) + enlaces Pixabay (Coming soon)
+              </span>
+            </label>
+          )}
+
+          <fieldset>
+            <legend className="text-xs font-medium text-stone-700">
+              Enlace único compartido de la galería (/g/...)
+            </legend>
+            <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {(
+                [
+                  {
+                    id: "private",
+                    label: "Privada",
+                    desc: "Solo tú puedes verla.",
+                    Icon: Lock,
+                  },
+                  {
+                    id: "indefinite",
+                    label: "Indefinido",
+                    desc: "URL única sin caducidad.",
+                    Icon: Globe,
+                  },
+                  {
+                    id: "timed",
+                    label: "Temporal",
+                    desc: "URL única con fecha límite.",
+                    Icon: Link2,
+                  },
+                ] as const
+              ).map(({ id, label, desc, Icon }) => {
+                const active = galleryShareMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setGalleryShareMode(id);
+                      setGalleryVisibility(
+                        id === "private" ? "private" : "shared",
+                      );
+                    }}
+                    className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-colors ${
+                      active
+                        ? "hl-p2"
+                        : "border-stone-200 bg-stone-50/50 text-stone-800 hover:border-stone-400"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <p className="mt-2 text-xs font-semibold">{label}</p>
+                    <p className="mt-0.5 text-[11px] opacity-80">{desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+            {galleryShareMode === "timed" && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-stone-500">Caduca el:</span>
+                <input
+                  type="date"
+                  value={galleryShareExpiresDate}
+                  onChange={(e) => setGalleryShareExpiresDate(e.target.value)}
+                  className="rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs text-stone-900"
                 />
               </div>
             )}
-          </div>
+          </fieldset>
 
           {errorMessage && (
             <p

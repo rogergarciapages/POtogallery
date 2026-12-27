@@ -3,20 +3,33 @@
 import {
   DEFAULT_MEDIA_PRESENTATION,
   GEAR_CATEGORY_LABELS,
+  RESELLER_PLATFORM_CATALOG,
   formatGearLabel,
   type BentoSpan,
   type BorderRadius,
   type BorderStyle,
   type BorderWidth,
   type ExifMetadata,
+  type GalleryResellerLink,
   type GearItem,
   type MediaAsset,
   type MediaFrameStyle,
   type MediaMargin,
   type MediaPresentation,
+  type ResellerPlatform,
   type TripLayoutMode,
 } from "@potoalbum/album-schema";
-import { Camera, Check, Loader2, Minus, Move, Plus, RotateCcw } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ExternalLink,
+  Loader2,
+  Minus,
+  Move,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { MediaFrame } from "@/features/trips/MediaFrame";
@@ -104,6 +117,11 @@ export function MediaStyleEditor({
   );
   const [shutter, setShutter] = useState(asset.exif?.shutterSpeed ?? "");
   const [iso, setIso] = useState(asset.exif?.iso ? String(asset.exif.iso) : "");
+
+  const [resellerPlatform, setResellerPlatform] =
+    useState<ResellerPlatform>("pixabay");
+  const [resellerUrlInput, setResellerUrlInput] = useState("");
+  const [resellerError, setResellerError] = useState<string | null>(null);
 
   const panDragRef = useRef<{
     pointerId: number;
@@ -746,6 +764,113 @@ export function MediaStyleEditor({
                     Actualizar sello EXIF
                   </button>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Per-photo reseller links (Pixabay, Adobe Stock, etc. — Coming soon) */}
+          {isVisualMedia && (
+            <div className="rounded-2xl border border-[var(--hairline)] bg-stone-50/70 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600">
+                  Enlace a Pixabay / resellers
+                </p>
+                <span className="hl-p3 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider">
+                  Coming soon
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-stone-500">
+                Enlaza esta foto individual directamente a su página de venta o
+                descarga en Pixabay u otros bancos.
+              </p>
+
+              <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                <select
+                  value={resellerPlatform}
+                  onChange={(e) =>
+                    setResellerPlatform(e.target.value as ResellerPlatform)
+                  }
+                  className="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-stone-900"
+                >
+                  {RESELLER_PLATFORM_CATALOG.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="url"
+                  placeholder="https://pixabay.com/photos/..."
+                  value={resellerUrlInput}
+                  onChange={(e) => setResellerUrlInput(e.target.value)}
+                  className="flex-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-stone-900 outline-none focus:border-stone-900"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = resellerUrlInput.trim();
+                    if (!trimmed) return;
+                    try {
+                      new URL(trimmed);
+                    } catch {
+                      setResellerError("Introduce una URL válida (https://...)");
+                      return;
+                    }
+                    const nextLink: GalleryResellerLink = {
+                      platform: resellerPlatform,
+                      url: trimmed,
+                      comingSoon: true,
+                    };
+                    commitPatch({
+                      resellerLinks: [...(draft.resellerLinks ?? []), nextLink],
+                    });
+                    setResellerUrlInput("");
+                    setResellerError(null);
+                  }}
+                  className="hl-p2 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Añadir
+                </button>
+              </div>
+
+              {resellerError && (
+                <p className="mt-1.5 text-[11px] text-red-600">{resellerError}</p>
+              )}
+
+              {(draft.resellerLinks ?? []).length > 0 && (
+                <ul className="mt-2.5 space-y-1.5">
+                  {(draft.resellerLinks ?? []).map((link, idx) => (
+                    <li
+                      key={`${link.platform}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-[11px]"
+                    >
+                      <a
+                        href={link.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-w-0 items-center gap-1 truncate text-stone-800 hover:underline"
+                      >
+                        <strong className="uppercase">{link.platform}</strong>
+                        <span className="truncate opacity-75">{link.url}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          commitPatch({
+                            resellerLinks: (draft.resellerLinks ?? []).filter(
+                              (_, i) => i !== idx,
+                            ),
+                          })
+                        }
+                        aria-label="Quitar enlace"
+                        className="cursor-pointer text-stone-400 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}

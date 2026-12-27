@@ -3,6 +3,7 @@
 import {
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_TRIP_LAYOUT_CONFIG,
+  getGalleryCategoryMeta,
   isUserPremiumActive,
   parseTripLayoutConfig,
   type BillingCycle,
@@ -735,7 +736,9 @@ export function DashboardView({
                     >
                       <span className="inline-flex items-center gap-1">
                         <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Galería</span>
+                        <span>
+                          {getGalleryCategoryMeta(gallery.category).shortLabel}
+                        </span>
                       </span>
                       <span
                         className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 ${appearance.badgeClass}`}
@@ -783,6 +786,13 @@ export function DashboardView({
 
                       <div className="flex items-center gap-3">
                         <Link
+                          href={`/galleries/${gallery.id}`}
+                          style={{ color: appearance.titleColorHex }}
+                          className="font-semibold hover:underline"
+                        >
+                          Abrir galería
+                        </Link>
+                        <Link
                           href={`/create?galleryId=${gallery.id}`}
                           style={{ color: appearance.titleColorHex }}
                           className="inline-flex items-center gap-1 opacity-80 transition-opacity hover:opacity-100 hover:underline"
@@ -798,9 +808,9 @@ export function DashboardView({
                             )
                           }
                           style={{ color: appearance.titleColorHex }}
-                          className="cursor-pointer font-medium hover:underline"
+                          className="cursor-pointer opacity-80 hover:opacity-100 hover:underline"
                         >
-                          {isSelected ? "Mostrando" : "Ver viajes"}
+                          {isSelected ? "Filtrada" : "Filtrar"}
                         </button>
                       </div>
                     </div>

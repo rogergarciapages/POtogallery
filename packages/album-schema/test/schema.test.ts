@@ -14,6 +14,7 @@ import {
   calculatePremiumPlanQuote,
   calculateQuotaUpgradeQuote,
   computeEscrowBreakdown,
+  evaluateGalleryShareAccess,
   getAwsBucketNameForRegion,
   getAwsRegionSpec,
   isUserPremiumActive,
@@ -21,10 +22,12 @@ import {
   parseAwsScalingResult,
   parseEscrowOrder,
   parseGallery,
+  parseGalleryCategoryMeta,
   parseGearList,
   parseMarketplaceListing,
   parseMediaAsset,
   parseMediaPresentation,
+  parseNoteContent,
   parsePremiumCheckoutRequest,
   parsePremiumSubscriptionOrder,
   parseQuotaUpgradeOrder,
@@ -801,4 +804,101 @@ test("Multi-region AWS S3 catalog, regional quota pricing, and bucket naming val
     updatedAt: nowIso,
   });
   assert.equal(regionalTrip.awsRegion, "eu-south-2");
+});
+
+test("Redefined Gallery categories, timed sharing, merch/Pixabay resellers, and simple text/headline notes validate cleanly", () => {
+  const eventGallery = parseGallery({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    id: "gal-boda-2026",
+    ownerId: "user-1",
+    slug: "boda-marta-y-alex",
+    title: "Boda Marta & Álex",
+    category: "event",
+    visibility: "shared",
+    shareToken: "tok-boda-001",
+    shareMode: "timed",
+    shareExpiresAt: "2027-01-15T23:59:59.000Z",
+    categoryMeta: parseGalleryCategoryMeta({
+      cardWidth: "full",
+      showCategoryCard: true,
+      eventDate: "2026-09-19",
+      eventStartTime: "18:00",
+      eventEndTime: "03:00",
+      eventVenue: "Masía La Garriga, Barcelona",
+    }),
+    linkedGearIds: ["gear-cam-1", "gear-lens-35"],
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  assert.equal(eventGallery.category, "event");
+  assert.equal(eventGallery.categoryMeta?.cardWidth, "full");
+  assert.equal(eventGallery.linkedGearIds.length, 2);
+
+  const activeShare = evaluateGalleryShareAccess(
+    eventGallery,
+    new Date("2026-12-27T00:00:00.000Z").getTime(),
+  );
+  assert.equal(activeShare.isAccessible, true);
+  assert.equal(activeShare.isExpired, false);
+  assert.ok((activeShare.daysRemaining ?? 0) > 10);
+
+  const expiredShare = evaluateGalleryShareAccess(
+    eventGallery,
+    new Date("2027-02-01T00:00:00.000Z").getTime(),
+  );
+  assert.equal(expiredShare.isAccessible, false);
+  assert.equal(expiredShare.isExpired, true);
+
+  const generalShopGallery = parseGallery({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    id: "gal-shop-01",
+    ownerId: "user-1",
+    slug: "coleccion-mar-norte",
+    title: "Colección Mar del Norte",
+    category: "general",
+    visibility: "public",
+    shareToken: "tok-shop-001",
+    shareMode: "indefinite",
+    categoryMeta: parseGalleryCategoryMeta({
+      merchEnabled: true,
+      enabledMerchProducts: ["print", "mug", "tshirt", "calendar"],
+      resellerLinks: [
+        {
+          platform: "pixabay",
+          url: "https://pixabay.com/users/claravidal-12345/",
+          label: "Perfil en Pixabay",
+          comingSoon: true,
+        },
+      ],
+    }),
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(generalShopGallery.categoryMeta?.merchEnabled, true);
+  assert.equal(generalShopGallery.categoryMeta?.resellerLinks[0]?.platform, "pixabay");
+
+  const headlineBlock = parseNoteContent({
+    kind: "headline",
+    body: "Capítulo II · Luz del norte",
+    fontFamily: "bodoni",
+    tone: "transparent",
+    align: "center",
+    textSize: "xl",
+    fullWidth: true,
+  });
+  assert.equal(headlineBlock.kind, "headline");
+  assert.equal(headlineBlock.tone, "transparent");
+  assert.equal(headlineBlock.fullWidth, true);
+
+  const photoWithReseller = parseMediaPresentation({
+    resellerLinks: [
+      {
+        platform: "pixabay",
+        url: "https://pixabay.com/photos/sea-dawn-987654/",
+        comingSoon: true,
+      },
+    ],
+  });
+  assert.equal(photoWithReseller.resellerLinks[0]?.platform, "pixabay");
 });

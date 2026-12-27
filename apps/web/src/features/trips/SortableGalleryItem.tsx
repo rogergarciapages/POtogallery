@@ -4,6 +4,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   DEFAULT_MEDIA_PRESENTATION,
+  RESELLER_PLATFORM_CATALOG,
   formatCurrencyCents,
   formatGearLabel,
   type BorderRadius,
@@ -11,7 +12,7 @@ import {
   type MediaAsset,
   type MediaPresentation,
 } from "@potoalbum/album-schema";
-import { ArrowUpDown, Check, Pencil, Tag } from "lucide-react";
+import { ArrowUpDown, Check, ExternalLink, Pencil, Tag } from "lucide-react";
 import Link from "next/link";
 import { CardActionMenu } from "@/features/trips/CardActionMenu";
 import { MediaFrame } from "@/features/trips/MediaFrame";
@@ -40,6 +41,7 @@ interface SortableGalleryItemProps {
   onToggleSelect: (shiftKey: boolean) => void;
   onToggleFillVertically: () => void;
   onEdit: () => void;
+  onEditNoteText?: () => void;
   onShowTechnicalDetails: () => void;
   onDelete?: () => void;
 }
@@ -63,6 +65,7 @@ export function SortableGalleryItem({
   onToggleSelect,
   onToggleFillVertically,
   onEdit,
+  onEditNoteText,
   onShowTechnicalDetails,
   onDelete,
 }: SortableGalleryItemProps) {
@@ -226,6 +229,20 @@ export function SortableGalleryItem({
               </button>
             )}
 
+            {!isVisualMedia && onEditNoteText && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditNoteText();
+                }}
+                className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full bg-stone-900 px-3 py-1.5 text-[11px] font-medium text-stone-50 shadow-md backdrop-blur-md transition-colors hover:bg-stone-800"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                <span>Editar texto</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={(e) => {
@@ -341,6 +358,38 @@ export function SortableGalleryItem({
             })}
           </div>
         )}
+
+      {/* Optional per-photo reseller links (Pixabay, Adobe Stock... — Coming soon) */}
+      {!isDragging && (presentation.resellerLinks ?? []).length > 0 && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="mt-2 flex flex-wrap items-center gap-1.5 px-0.5"
+        >
+          {(presentation.resellerLinks ?? []).map((link, idx) => {
+            const pInfo = RESELLER_PLATFORM_CATALOG.find(
+              (p) => p.id === link.platform,
+            );
+            return (
+              <a
+                key={`${link.platform}-${idx}`}
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-opacity hover:opacity-85 ${
+                  isDarkTheme
+                    ? "border-white/25 bg-white/10 text-white"
+                    : "border-stone-300 bg-white text-stone-800"
+                }`}
+              >
+                <span>{link.label || pInfo?.label || link.platform}</span>
+                <span className="opacity-70">· Coming soon</span>
+                <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+              </a>
+            );
+          })}
+        </div>
+      )}
     </li>
   );
 }

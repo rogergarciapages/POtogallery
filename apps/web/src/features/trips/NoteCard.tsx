@@ -2,6 +2,7 @@
 
 import type {
   NoteContent,
+  NoteTextSize,
   NoteTone,
   NoteTypography,
 } from "@potoalbum/album-schema";
@@ -129,16 +130,99 @@ const TONE_CLASSES: Record<
     bullet: "marker:text-[#9c6951]",
     border: "ring-1 ring-inset ring-[#e3cbb8]",
   },
+  transparent: {
+    bg: "bg-transparent",
+    heading: "text-current",
+    body: "text-current opacity-85",
+    bullet: "marker:text-current",
+    border: "",
+  },
+};
+
+const HEADLINE_SIZE_CLASSES: Record<NoteTextSize, string> = {
+  sm: "text-2xl sm:text-3xl leading-tight",
+  md: "text-3xl sm:text-4xl leading-[1.1]",
+  lg: "text-4xl sm:text-5xl leading-[1.06]",
+  xl: "text-5xl sm:text-6xl leading-[1.02]",
+};
+
+const SIMPLE_TEXT_SIZE_CLASSES: Record<NoteTextSize, string> = {
+  sm: "text-sm leading-relaxed",
+  md: "text-base leading-relaxed",
+  lg: "text-lg sm:text-xl leading-relaxed",
+  xl: "text-xl sm:text-2xl leading-snug",
 };
 
 export function NoteCard({ note, expanded = false }: NoteCardProps) {
-  const blocks = parseNoteBlocks(note.body);
-  const tone = TONE_CLASSES[note.tone];
+  const kind = note.kind ?? "note";
+  const textSize: NoteTextSize = note.textSize ?? "md";
+  const tone = TONE_CLASSES[note.tone] ?? TONE_CLASSES.cream;
   const font = NOTE_FONT_META[note.fontFamily];
   const isBebas = note.fontFamily === "bebas";
   const isMono = note.fontFamily === "mono";
-  const isCentered = note.align === "center";
+  const isTransparent = note.tone === "transparent";
 
+  const alignClasses =
+    note.align === "center"
+      ? "items-center text-center"
+      : note.align === "right"
+        ? "items-end text-right"
+        : "items-start text-left";
+
+  // 1. Standalone Headline mode (titular limpio acompañando las fotos)
+  if (kind === "headline") {
+    return (
+      <div
+        data-preserve-palette={isTransparent ? undefined : "true"}
+        style={{ fontFamily: font.familyVar }}
+        className={`flex h-full w-full flex-col justify-center overflow-hidden ${tone.bg} ${tone.border} ${
+          isTransparent
+            ? expanded
+              ? "min-h-[30dvh] px-4 py-8"
+              : "px-2 py-5 sm:px-4 sm:py-6"
+            : expanded
+              ? "min-h-[40dvh] p-8 sm:p-14"
+              : "p-6 sm:p-8"
+        } ${alignClasses}`}
+      >
+        <p
+          className={`w-full whitespace-pre-line font-normal tracking-tight ${
+            isBebas ? "tracking-[0.06em]" : ""
+          } ${HEADLINE_SIZE_CLASSES[textSize]} ${tone.heading}`}
+        >
+          {note.body}
+        </p>
+      </div>
+    );
+  }
+
+  // 2. Simple accompanying text mode (texto simple junto a fotos)
+  if (kind === "simple_text") {
+    return (
+      <div
+        data-preserve-palette={isTransparent ? undefined : "true"}
+        style={{ fontFamily: font.familyVar }}
+        className={`flex h-full w-full flex-col justify-center overflow-hidden ${tone.bg} ${tone.border} ${
+          isTransparent
+            ? expanded
+              ? "min-h-[30dvh] px-4 py-8"
+              : "px-2 py-4 sm:px-4 sm:py-5"
+            : expanded
+              ? "min-h-[40dvh] p-8 sm:p-14"
+              : "p-6 sm:p-8"
+        } ${alignClasses}`}
+      >
+        <p
+          className={`w-full max-w-3xl whitespace-pre-line ${SIMPLE_TEXT_SIZE_CLASSES[textSize]} ${tone.body}`}
+        >
+          {note.body}
+        </p>
+      </div>
+    );
+  }
+
+  // 3. Full typographic Note mode (H1, H2, H3, lists, paragraphs)
+  const blocks = parseNoteBlocks(note.body);
   const h1Size = expanded
     ? isBebas
       ? "text-5xl sm:text-6xl tracking-[0.06em] leading-[0.98]"
@@ -169,11 +253,11 @@ export function NoteCard({ note, expanded = false }: NoteCardProps) {
 
   return (
     <div
-      data-preserve-palette="true"
+      data-preserve-palette={isTransparent ? undefined : "true"}
       style={{ fontFamily: font.familyVar }}
       className={`flex h-full w-full flex-col justify-center overflow-hidden ${tone.bg} ${tone.border} ${
         expanded ? "min-h-[44dvh] p-8 sm:p-14" : "p-6 sm:p-8"
-      } ${isCentered ? "items-center text-center" : "items-start text-left"}`}
+      } ${alignClasses}`}
     >
       <div
         className={`w-full space-y-2.5 overflow-hidden ${
@@ -227,7 +311,7 @@ export function NoteCard({ note, expanded = false }: NoteCardProps) {
                 className={`list-disc space-y-1 pl-4 ${
                   expanded ? "text-base leading-relaxed" : "text-sm leading-snug"
                 } ${tone.body} ${tone.bullet} ${
-                  isCentered ? "inline-block text-left" : ""
+                  note.align === "center" ? "inline-block text-left" : ""
                 }`}
               >
                 {block.items.map((item, itemIdx) => (

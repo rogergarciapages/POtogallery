@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GalleryResellerLinkSchema } from "./gallery-categories.js";
 
 export const TripLayoutModeSchema = z.enum(["mosaic", "bento"]);
 export type TripLayoutMode = z.infer<typeof TripLayoutModeSchema>;
@@ -40,27 +41,39 @@ export const NoteTypographySchema = z.enum([
 ]);
 export type NoteTypography = z.infer<typeof NoteTypographySchema>;
 
+export const NoteKindSchema = z.enum(["note", "headline", "simple_text"]);
+export type NoteKind = z.infer<typeof NoteKindSchema>;
+
 export const NoteToneSchema = z.enum([
   "paper",
   "cream",
   "ink",
   "sage",
   "terracotta",
+  "transparent",
 ]);
 export type NoteTone = z.infer<typeof NoteToneSchema>;
 
-export const NoteAlignSchema = z.enum(["left", "center"]);
+export const NoteAlignSchema = z.enum(["left", "center", "right"]);
 export type NoteAlign = z.infer<typeof NoteAlignSchema>;
 
+export const NoteTextSizeSchema = z.enum(["sm", "md", "lg", "xl"]);
+export type NoteTextSize = z.infer<typeof NoteTextSizeSchema>;
+
 /**
- * Editorial text note card placed alongside photos/videos in a gallery.
- * Supports simple structured markdown (# h1, ## h2, ### h3, - li/ul, paragraphs).
+ * Editorial text note, standalone headline, or simple accompanying text block
+ * placed alongside photos/videos in a gallery.
+ * Supports simple structured markdown (# h1, ## h2, ### h3, - li/ul, paragraphs)
+ * as well as clean editable headlines and accompanying copy.
  */
 export const NoteContentSchema = z.object({
+  kind: NoteKindSchema.default("note"),
   body: z.string().min(1).max(2000),
   fontFamily: NoteTypographySchema.default("bodoni"),
   tone: NoteToneSchema.default("cream"),
   align: NoteAlignSchema.default("left"),
+  textSize: NoteTextSizeSchema.default("md"),
+  fullWidth: z.boolean().default(false),
 });
 export type NoteContent = z.infer<typeof NoteContentSchema>;
 
@@ -207,6 +220,7 @@ export const MediaPresentationSchema = z.object({
   margin: MediaMarginSchema.default("none"),
   frameStyle: MediaFrameStyleSchema.default("none"),
   stampExifOnFrame: z.boolean().default(false),
+  resellerLinks: z.array(GalleryResellerLinkSchema).default([]),
 });
 export type MediaPresentation = z.infer<typeof MediaPresentationSchema>;
 
@@ -223,4 +237,5 @@ export const DEFAULT_MEDIA_PRESENTATION: MediaPresentation = {
   margin: "none",
   frameStyle: "none",
   stampExifOnFrame: false,
+  resellerLinks: [],
 };
