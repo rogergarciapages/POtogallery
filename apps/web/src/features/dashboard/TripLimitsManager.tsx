@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  DEFAULT_AWS_REGION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
   calculateQuotaUpgradeQuote,
   formatCurrencyCents,
+  getAwsRegionSpec,
   type AwsScalingResult,
   type QuotaPaymentMethod,
   type QuotaUpgradeOrder,
@@ -302,11 +304,15 @@ export function TripLimitsManager({
     Math.round(currentLimitBytes / (1024 * 1024)),
   );
 
+  const activeAwsRegion = activeEntry?.trip.awsRegion ?? DEFAULT_AWS_REGION;
+  const activeRegionSpec = getAwsRegionSpec(activeAwsRegion);
+
   const quote = calculateQuotaUpgradeQuote({
     currentLimitBytes,
     targetLimitBytes: targetLimitMb * 1024 * 1024,
     currentRetentionDays,
     targetRetentionDays,
+    awsRegion: activeAwsRegion,
   });
 
   const handleStartUpgrade = async () => {
@@ -492,7 +498,7 @@ export function TripLimitsManager({
             <strong className="font-medium text-stone-800">5 MB</strong> y{" "}
             <strong className="font-medium text-stone-800">10 días</strong>.
             Amplía cualquier viaje a medida y escala automáticamente su política
-            en AWS con Stripe, Bitcoin o Ethereum.
+            en AWS con Stripe (Bitcoin y Ethereum · Coming soon).
           </p>
         </div>
 
@@ -576,7 +582,8 @@ export function TripLimitsManager({
                       <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 font-mono text-[10px] text-stone-600">
                         <Cloud className="h-3 w-3" aria-hidden="true" />
                         <span>
-                          AWS {entry.trip.awsStorageClass ?? "STANDARD"}
+                          AWS {entry.trip.awsRegion ?? DEFAULT_AWS_REGION} ·{" "}
+                          {entry.trip.awsStorageClass ?? "STANDARD"}
                         </span>
                       </span>
                     </div>
@@ -1050,7 +1057,9 @@ export function TripLimitsManager({
                     <dl className="mt-2.5 space-y-1.5 text-stone-600">
                       <div className="flex justify-between">
                         <dt>Región</dt>
-                        <dd className="font-mono text-stone-900">eu-west-1</dd>
+                        <dd className="font-mono text-stone-900">
+                          {quote.awsRegion} · {activeRegionSpec.shortLabel}
+                        </dd>
                       </div>
                       <div className="flex justify-between">
                         <dt>Clase S3 asignada</dt>
@@ -1075,7 +1084,8 @@ export function TripLimitsManager({
 
                   <div className="rounded-2xl border border-stone-200 bg-white p-4 text-xs">
                     <p className="font-semibold text-stone-900">
-                      Coste real AWS eu-west-1 + margen {quote.appMarginPercent}%
+                      Coste real AWS {quote.awsRegion} + margen{" "}
+                      {quote.appMarginPercent}%
                     </p>
                     <dl className="mt-2.5 space-y-1.5 text-stone-600">
                       <div className="flex justify-between">
@@ -1112,7 +1122,7 @@ export function TripLimitsManager({
                   </div>
                 </div>
 
-                {/* Payment Method Picker: Stripe / Bitcoin / Ethereum */}
+                {/* Payment Method Picker: Stripe active; Bitcoin & Ethereum Coming soon */}
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600">
                     3. Método de pago
@@ -1125,43 +1135,63 @@ export function TripLimitsManager({
                           label: "Stripe (Tarjeta)",
                           sub: formatCurrencyCents(quote.totalCents, "EUR"),
                           Icon: CreditCard,
+                          comingSoon: false,
                         },
                         {
                           id: "bitcoin",
                           label: "Bitcoin (BTC)",
                           sub: `${quote.btcAmount} BTC`,
                           Icon: Bitcoin,
+                          comingSoon: true,
                         },
                         {
                           id: "ethereum",
                           label: "Ethereum (ETH)",
                           sub: `${quote.ethAmount} ETH`,
                           Icon: Wallet,
+                          comingSoon: true,
                         },
                       ] as const
-                    ).map(({ id, label, sub, Icon }) => {
-                      const active = paymentMethod === id;
+                    ).map(({ id, label, sub, Icon, comingSoon }) => {
+                      const active = !comingSoon && paymentMethod === id;
                       return (
                         <button
                           key={id}
                           type="button"
-                          onClick={() => setPaymentMethod(id)}
-                          className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3.5 text-left transition-colors ${
-                            active
-                              ? "border-stone-900 bg-stone-900 text-stone-50"
-                              : "border-stone-200 bg-white text-stone-800 hover:border-stone-400"
+                          disabled={comingSoon}
+                          aria-disabled={comingSoon}
+                          onClick={() => {
+                            if (!comingSoon) setPaymentMethod(id);
+                          }}
+                          className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-colors ${
+                            comingSoon
+                              ? "cursor-not-allowed border-[var(--hairline)] bg-[var(--surface-subtle)]/60 text-stone-500 opacity-75"
+                              : active
+                                ? "hl-p2 cursor-pointer"
+                                : "cursor-pointer border-stone-200 bg-white text-stone-800 hover:border-stone-400"
                           }`}
                         >
-                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                            {comingSoon && (
+                              <span className="hl-p3 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+                                Coming soon
+                              </span>
+                            )}
+                          </div>
                           <span className="mt-2 text-xs font-semibold">
                             {label}
                           </span>
                           <span
                             className={`mt-0.5 font-mono text-[11px] ${
-                              active ? "text-stone-300" : "text-stone-500"
+                              comingSoon
+                                ? "text-stone-400"
+                                : active
+                                  ? "opacity-85"
+                                  : "text-stone-500"
                             }`}
                           >
-                            {sub}
+                            {comingSoon ? "Próximamente" : sub}
                           </span>
                         </button>
                       );

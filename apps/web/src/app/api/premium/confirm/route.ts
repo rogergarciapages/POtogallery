@@ -197,6 +197,7 @@ export async function POST(request: Request) {
         userId: user.id,
         newLimitBytes: nextLimitBytes,
         newRetentionDays: nextRetentionDays,
+        awsRegion: row.aws_region,
       });
 
     await supabase.from("aws_scaling_events").insert({

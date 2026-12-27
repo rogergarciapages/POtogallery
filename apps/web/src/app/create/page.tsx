@@ -1,4 +1,7 @@
-import { isUserPremiumActive } from "@potoalbum/album-schema";
+import {
+  isUserPremiumActive,
+  parseAwsRegionCode,
+} from "@potoalbum/album-schema";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CreateGalleryOrTripForm } from "@/features/trips/CreateGalleryOrTripForm";
@@ -36,7 +39,7 @@ export default async function CreatePage({
     supabase
       .from("profiles")
       .select(
-        "display_name, avatar_url, custom_avatar_url, oauth_avatar_url, subscription_tier, ad_free_enabled",
+        "display_name, avatar_url, custom_avatar_url, oauth_avatar_url, subscription_tier, ad_free_enabled, preferred_aws_region",
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -67,6 +70,9 @@ export default async function CreatePage({
   const isPremium = isUserPremiumActive(
     extractSubscriptionState(profileRes.data as Partial<ProfileRow> | null),
   );
+  const preferredAwsRegion = parseAwsRegionCode(
+    profileRes.data?.preferred_aws_region,
+  );
 
   return (
     <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
@@ -82,6 +88,7 @@ export default async function CreatePage({
         initialGalleries={galleries}
         preselectedGalleryId={params.galleryId}
         isPremium={isPremium}
+        defaultAwsRegion={preferredAwsRegion}
       />
     </div>
   );

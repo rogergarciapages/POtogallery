@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
 import {
+  getAwsBucketNameForRegion,
+  parseAwsRegionCode,
   parseAwsScalingResult,
   selectRecommendedAwsClass,
+  type AwsRegionCode,
   type AwsScalingResult,
   type AwsStorageClass,
 } from "@potoalbum/album-schema";
@@ -11,6 +14,7 @@ export interface AwsTripScaleInput {
   userId: string;
   newLimitBytes: number;
   newRetentionDays: number;
+  awsRegion?: AwsRegionCode | string | null;
 }
 
 export interface AwsTripScaleOutput {
@@ -138,11 +142,20 @@ async function putS3LifecycleSigned(params: {
 export async function scaleTripOnAwsS3(
   input: AwsTripScaleInput,
 ): Promise<AwsTripScaleOutput> {
-  const region = process.env.AWS_REGION || "eu-west-1";
-  const bucket = process.env.AWS_S3_BUCKET || "potoalbum-eu-west-1-vault";
+  const region = parseAwsRegionCode(input.awsRegion ?? process.env.AWS_REGION);
+  const envBucketKey = `AWS_S3_BUCKET_${region.toUpperCase().replace(/-/g, "_")}`;
+  const regionSpecificBucket = process.env[envBucketKey];
+  const defaultEnvBucket =
+    !input.awsRegion || region === process.env.AWS_REGION
+      ? process.env.AWS_S3_BUCKET
+      : undefined;
+  const bucket =
+    regionSpecificBucket ||
+    defaultEnvBucket ||
+    getAwsBucketNameForRegion(region);
   const prefix = `${input.userId}/${input.tripId}/`;
   const storageClass = selectRecommendedAwsClass(input.newRetentionDays);
-  const lifecycleRuleId = `poto-${input.tripId.slice(0, 8)}-${input.newRetentionDays}d-${storageClass.toLowerCase()}`;
+  const lifecycleRuleId = `poto-${input.tripId.slice(0, 8)}-${region}-${input.newRetentionDays}d-${storageClass.toLowerCase()}`;
 
   const lifecycleXml = buildS3LifecycleXml({
     ruleId: lifecycleRuleId,
@@ -153,6 +166,7 @@ export async function scaleTripOnAwsS3(
 
   const tagsPayload: Record<string, string> = {
     "poto-trip-id": input.tripId,
+    "poto-aws-region": region,
     "poto-quota-max-bytes": String(input.newLimitBytes),
     "poto-retention-days": String(input.newRetentionDays),
     "poto-storage-class": storageClass,
@@ -164,7 +178,11 @@ export async function scaleTripOnAwsS3(
   let executionMode: "aws_live" | "simulated_verified" = "simulated_verified";
   let awsRequestId = `aws-sim-${crypto.randomUUID().slice(0, 12)}`;
 
-  if (accessKeyId && secretAccessKey && process.env.AWS_S3_BUCKET) {
+  if (
+    accessKeyId &&
+    secretAccessKey &&
+    (regionSpecificBucket || defaultEnvBucket)
+  ) {
     try {
       const live = await putS3LifecycleSigned({
         accessKeyId,

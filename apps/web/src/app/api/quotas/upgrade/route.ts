@@ -38,7 +38,9 @@ export async function POST(request: Request) {
 
   const { data: tripRow } = await supabase
     .from("trips")
-    .select("id, owner_id, title, storage_limit_bytes, retention_days")
+    .select(
+      "id, owner_id, title, storage_limit_bytes, retention_days, aws_region",
+    )
     .eq("id", body.tripId)
     .eq("owner_id", user.id)
     .maybeSingle();
@@ -63,6 +65,7 @@ export async function POST(request: Request) {
     targetLimitBytes,
     currentRetentionDays,
     targetRetentionDays: body.targetRetentionDays,
+    awsRegion: tripRow.aws_region,
   });
 
   if (quote.totalCents <= 0) {

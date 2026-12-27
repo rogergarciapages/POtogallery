@@ -6,6 +6,10 @@ import {
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
   SubscriptionTierSchema,
 } from "./monetization.js";
+import {
+  AwsRegionCodeSchema,
+  DEFAULT_AWS_REGION,
+} from "./quota-scaling.js";
 import { QuotaUsageSchema } from "./quotas.js";
 
 export const GalleryVisibilitySchema = z.enum(["private", "shared", "public"]);
@@ -30,6 +34,7 @@ export const UserProfileSchema = z.object({
     .int()
     .positive()
     .default(FREE_ACCOUNT_STORAGE_CAP_BYTES),
+  preferredAwsRegion: AwsRegionCodeSchema.default(DEFAULT_AWS_REGION),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

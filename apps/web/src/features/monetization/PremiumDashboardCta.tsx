@@ -228,7 +228,7 @@ export function PremiumDashboardCta({
           </button>
 
           <p className="text-center text-[11px] text-stone-500">
-            Stripe, Bitcoin o Ethereum · Cancela en 1 clic
+            Pago seguro con Stripe (Crypto · Coming soon) · Cancela en 1 clic
           </p>
         </div>
       </div>

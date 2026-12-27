@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  DEFAULT_AWS_REGION,
+  getAwsRegionSpec,
   isUserPremiumActive,
   resolveEffectiveAvatarUrl,
+  type AwsRegionCode,
   type EscrowOrder,
   type ShippingAddress,
   type UserProfile,
@@ -12,6 +15,7 @@ import {
   Camera,
   Check,
   Crown,
+  Globe2,
   ImagePlus,
   Loader2,
   LogOut,
@@ -30,6 +34,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import { AwsRegionSelector } from "@/components/AwsRegionSelector";
 import { ThemePreferenceControl } from "@/components/ThemeToggle";
 import { EscrowOrdersSection } from "@/features/market/EscrowOrdersSection";
 import { GearKitMarketplaceManager } from "@/features/market/GearKitMarketplaceManager";
@@ -101,6 +106,36 @@ export function AccountPanel({
   });
   const [premiumModalOpen, setPremiumModalOpen] = useState(false);
   const isPremium = isUserPremiumActive(subscription);
+
+  const [preferredAwsRegion, setPreferredAwsRegion] = useState<AwsRegionCode>(
+    initialProfile.preferredAwsRegion ?? DEFAULT_AWS_REGION,
+  );
+  const [savingAwsRegion, setSavingAwsRegion] = useState(false);
+  const [awsRegionFeedback, setAwsRegionFeedback] = useState<string | null>(
+    null,
+  );
+
+  const handleAwsRegionChange = async (nextRegion: AwsRegionCode) => {
+    setPreferredAwsRegion(nextRegion);
+    setSavingAwsRegion(true);
+    setAwsRegionFeedback(null);
+    setErrorMessage(null);
+    try {
+      await persistProfilePatch({ preferred_aws_region: nextRegion });
+      const spec = getAwsRegionSpec(nextRegion);
+      setAwsRegionFeedback(
+        `Zona por defecto guardada: ${spec.label}. Todos los viajes nuevos se crearán en ${spec.code}.`,
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "No se pudo guardar tu zona de AWS.",
+      );
+    } finally {
+      setSavingAwsRegion(false);
+    }
+  };
 
   const effectiveAvatarUrl = resolveEffectiveAvatarUrl({
     customAvatarUrl,
@@ -684,7 +719,54 @@ export function AccountPanel({
         </div>
       </section>
 
-      {/* SECTION 2C: Premium Sin Anuncios Subscription */}
+      {/* SECTION 2C: Preferred AWS S3 Region for New Trips */}
+      <section
+        aria-labelledby="aws-region-heading"
+        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="max-w-2xl">
+            <h2
+              id="aws-region-heading"
+              className="inline-flex items-center gap-2 font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+            >
+              <Globe2 className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+              <span>Zona de almacenamiento AWS por defecto</span>
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-stone-500">
+              Elige dónde residirán tus nuevos viajes para optimizar velocidad
+              de subida, privacidad (GDPR) y tarifa real de AWS S3. Los viajes
+              ya creados mantienen su región original para evitar costes de
+              transferencia entre regiones.
+            </p>
+          </div>
+          {savingAwsRegion && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Guardando...</span>
+            </span>
+          )}
+        </div>
+
+        <div className="mt-4">
+          <AwsRegionSelector
+            value={preferredAwsRegion}
+            onChange={(next) => void handleAwsRegionChange(next)}
+            disabled={savingAwsRegion}
+          />
+        </div>
+
+        {awsRegionFeedback && (
+          <p
+            role="status"
+            className="hl-p3 mt-3 rounded-xl px-3.5 py-2 text-xs font-medium"
+          >
+            {awsRegionFeedback}
+          </p>
+        )}
+      </section>
+
+      {/* SECTION 2D: Premium Sin Anuncios Subscription */}
       <section
         aria-labelledby="premium-account-heading"
         className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"

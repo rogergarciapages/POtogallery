@@ -149,7 +149,7 @@ export function ThemeToggle() {
       {/* Compact trigger button revealing a popover button group (no ARIA menu role) */}
       <button
         type="button"
-        {...({ popovertarget: popoverId } as Record<string, unknown>)}
+        popoverTarget={popoverId}
         title={`Apariencia y Mood: ${activePalette.name}`}
         aria-label={`Abrir selector de tema y mood (${activePalette.name})`}
         className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900"
@@ -182,7 +182,7 @@ export function ThemeToggle() {
       {/* Native top-layer popover panel */}
       <div
         id={popoverId}
-        {...({ popover: "auto" } as Record<string, unknown>)}
+        popover="auto"
         className="appearance-popover z-50 w-[min(92vw,344px)] max-h-[82dvh] overflow-y-auto rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-4 text-[var(--ink)] shadow-xl"
       >
         {/* Section 1: Light / Dark / System */}

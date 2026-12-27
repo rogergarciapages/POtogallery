@@ -3,6 +3,141 @@ import { z } from "zod";
 export const DEFAULT_GALLERY_LIMIT_BYTES = 5 * 1024 * 1024; // 5 MB
 export const DEFAULT_GALLERY_RETENTION_DAYS = 10; // 10 días
 
+export const AwsRegionCodeSchema = z.enum([
+  "eu-west-1",
+  "eu-south-2",
+  "eu-central-1",
+  "us-east-1",
+  "ap-northeast-1",
+  "sa-east-1",
+]);
+export type AwsRegionCode = z.infer<typeof AwsRegionCodeSchema>;
+
+export const DEFAULT_AWS_REGION: AwsRegionCode = "eu-west-1";
+
+export interface AwsRegionSpec {
+  code: AwsRegionCode;
+  label: string;
+  shortLabel: string;
+  jurisdiction: string;
+  complianceNote: string;
+  priceTierLabel: string;
+  /** Official AWS S3 approximate EUR rates per GB-month & Data Transfer Out */
+  ratesEur: {
+    STANDARD_GB_MONTH: number;
+    STANDARD_IA_GB_MONTH: number;
+    GLACIER_IR_GB_MONTH: number;
+    EGRESS_PER_GB: number;
+  };
+}
+
+export const AWS_REGION_CATALOG: readonly AwsRegionSpec[] = [
+  {
+    code: "eu-west-1",
+    label: "Europa · Irlanda (eu-west-1)",
+    shortLabel: "Irlanda (EU)",
+    jurisdiction: "Unión Europea · GDPR",
+    complianceNote: "Mejor equilibrio entre latencia europea y tarifa base AWS.",
+    priceTierLabel: "Recomendada EU",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.022,
+      STANDARD_IA_GB_MONTH: 0.0127,
+      GLACIER_IR_GB_MONTH: 0.0037,
+      EGRESS_PER_GB: 0.083,
+    },
+  },
+  {
+    code: "eu-south-2",
+    label: "Europa · España / Aragón (eu-south-2)",
+    shortLabel: "España (EU)",
+    jurisdiction: "España · GDPR",
+    complianceNote: "Datos residentes en España con latencia mínima en la península.",
+    priceTierLabel: "Local España",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.0235,
+      STANDARD_IA_GB_MONTH: 0.0135,
+      GLACIER_IR_GB_MONTH: 0.004,
+      EGRESS_PER_GB: 0.083,
+    },
+  },
+  {
+    code: "eu-central-1",
+    label: "Europa · Fráncfort (eu-central-1)",
+    shortLabel: "Fráncfort (EU)",
+    jurisdiction: "Alemania · GDPR",
+    complianceNote: "Hub centroeuropeo para clientes en Alemania, Suiza y Benelux.",
+    priceTierLabel: "Centro EU",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.023,
+      STANDARD_IA_GB_MONTH: 0.0131,
+      GLACIER_IR_GB_MONTH: 0.0042,
+      EGRESS_PER_GB: 0.083,
+    },
+  },
+  {
+    code: "us-east-1",
+    label: "EE. UU. Este · Virginia (us-east-1)",
+    shortLabel: "EE. UU. Este",
+    jurisdiction: "Estados Unidos",
+    complianceNote: "Tarifa base S3 más baja en Norteamérica.",
+    priceTierLabel: "Más económica",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.0212,
+      STANDARD_IA_GB_MONTH: 0.0115,
+      GLACIER_IR_GB_MONTH: 0.0037,
+      EGRESS_PER_GB: 0.083,
+    },
+  },
+  {
+    code: "ap-northeast-1",
+    label: "Asia-Pacífico · Tokio (ap-northeast-1)",
+    shortLabel: "Tokio (APAC)",
+    jurisdiction: "Japón · APAC",
+    complianceNote: "Subida rápida para viajes y clientes en Asia-Pacífico.",
+    priceTierLabel: "Asia-Pacífico",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.023,
+      STANDARD_IA_GB_MONTH: 0.0175,
+      GLACIER_IR_GB_MONTH: 0.0046,
+      EGRESS_PER_GB: 0.105,
+    },
+  },
+  {
+    code: "sa-east-1",
+    label: "Sudamérica · São Paulo (sa-east-1)",
+    shortLabel: "São Paulo (LATAM)",
+    jurisdiction: "Brasil · LGPD",
+    complianceNote: "Residencia en Latinoamérica (tarifa AWS regional más alta).",
+    priceTierLabel: "LATAM (+coste AWS)",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.0373,
+      STANDARD_IA_GB_MONTH: 0.0258,
+      GLACIER_IR_GB_MONTH: 0.0074,
+      EGRESS_PER_GB: 0.138,
+    },
+  },
+] as const;
+
+export function parseAwsRegionCode(input: unknown): AwsRegionCode {
+  const parsed = AwsRegionCodeSchema.safeParse(input);
+  return parsed.success ? parsed.data : DEFAULT_AWS_REGION;
+}
+
+export function getAwsRegionSpec(region?: AwsRegionCode | string | null): AwsRegionSpec {
+  const code = parseAwsRegionCode(region);
+  return (
+    AWS_REGION_CATALOG.find((item) => item.code === code) ??
+    AWS_REGION_CATALOG[0]!
+  );
+}
+
+export function getAwsBucketNameForRegion(
+  region?: AwsRegionCode | string | null,
+): string {
+  const code = parseAwsRegionCode(region);
+  return `potoalbum-${code}-vault`;
+}
+
 export const AwsStorageClassSchema = z.enum([
   "STANDARD",
   "STANDARD_IA",
@@ -86,14 +221,16 @@ export function parseQuotaConfirmRequest(input: unknown): QuotaConfirmRequest {
 }
 
 export interface QuotaUpgradeQuote {
+  awsRegion: AwsRegionCode;
+  awsRegionLabel: string;
   storageTierMb: number;
   retentionDays: number;
   recommendedAwsClass: AwsStorageClass;
   storageDeltaMb: number;
   retentionDeltaDays: number;
-  /** Real AWS S3 eu-west-1 storage cost in cents */
+  /** Real AWS S3 regional storage cost in cents */
   storageCostCents: number;
-  /** Real AWS S3 eu-west-1 data transfer / egress & requests estimate in cents */
+  /** Real AWS S3 regional data transfer / egress & requests estimate in cents */
   bandwidthCostCents: number;
   /** Combined real AWS infrastructure cost (storage + egress + requests) in cents */
   awsInfraEstimatedCents: number;
@@ -140,18 +277,21 @@ export function selectRecommendedAwsClass(
   return "GLACIER_IR";
 }
 
-function getAwsRatePerGbMonthEur(storageClass: AwsStorageClass): number {
+function getAwsRatePerGbMonthEur(
+  storageClass: AwsStorageClass,
+  regionSpec: AwsRegionSpec,
+): number {
   if (storageClass === "GLACIER_IR") {
-    return AWS_EU_WEST_1_RATES_EUR.GLACIER_IR_GB_MONTH;
+    return regionSpec.ratesEur.GLACIER_IR_GB_MONTH;
   }
   if (storageClass === "STANDARD_IA") {
-    return AWS_EU_WEST_1_RATES_EUR.STANDARD_IA_GB_MONTH;
+    return regionSpec.ratesEur.STANDARD_IA_GB_MONTH;
   }
-  return AWS_EU_WEST_1_RATES_EUR.STANDARD_GB_MONTH;
+  return regionSpec.ratesEur.STANDARD_GB_MONTH;
 }
 
 /**
- * Real AWS S3 (eu-west-1) cost-plus calculator with a competitive 15% POtoalbum margin.
+ * Real AWS S3 multi-region cost-plus calculator with a competitive 15% POtoalbum margin.
  * Charges only the incremental capacity/duration above the trip's current limits
  * (with Stripe's €0.50 minimum transaction floor when an upgrade is requested).
  */
@@ -160,7 +300,9 @@ export function calculateQuotaUpgradeQuote(params: {
   targetLimitBytes: number;
   currentRetentionDays: number;
   targetRetentionDays: number;
+  awsRegion?: AwsRegionCode | string | null;
 }): QuotaUpgradeQuote {
+  const regionSpec = getAwsRegionSpec(params.awsRegion);
   const currentMb = Math.max(
     5,
     Math.round(params.currentLimitBytes / (1024 * 1024)),
@@ -178,11 +320,16 @@ export function calculateQuotaUpgradeQuote(params: {
   const storageDeltaMb = Math.max(0, targetMb - currentMb);
   const retentionDeltaDays = Math.max(0, targetDays - currentDays);
   const recommendedAwsClass = selectRecommendedAwsClass(targetDays);
-  const awsRateEurPerGbMonth = getAwsRatePerGbMonthEur(recommendedAwsClass);
+  const awsRateEurPerGbMonth = getAwsRatePerGbMonthEur(
+    recommendedAwsClass,
+    regionSpec,
+  );
 
   const hasAnyUpgrade = storageDeltaMb > 0 || retentionDeltaDays > 0;
   if (!hasAnyUpgrade) {
     return {
+      awsRegion: regionSpec.code,
+      awsRegionLabel: regionSpec.shortLabel,
       storageTierMb: targetMb,
       retentionDays: targetDays,
       recommendedAwsClass,
@@ -212,9 +359,10 @@ export function calculateQuotaUpgradeQuote(params: {
   const targetMonths = targetDays / 30.4375;
   const currentRate = getAwsRatePerGbMonthEur(
     selectRecommendedAwsClass(currentDays),
+    regionSpec,
   );
 
-  // Incremental AWS S3 storage cost (GB * months * class rate)
+  // Incremental AWS S3 storage cost (GB * months * regional class rate)
   const targetStorageEur = targetGb * targetMonths * awsRateEurPerGbMonth;
   const currentStorageEur = currentGb * currentMonths * currentRate;
   const deltaStorageEur = Math.max(0, targetStorageEur - currentStorageEur);
@@ -226,7 +374,7 @@ export function calculateQuotaUpgradeQuote(params: {
   const deltaEgressEur =
     (deltaGb * AWS_EU_WEST_1_RATES_EUR.ESTIMATED_VIEW_MULTIPLIER +
       targetGb * retentionEgressFactor) *
-    AWS_EU_WEST_1_RATES_EUR.EGRESS_PER_GB;
+    regionSpec.ratesEur.EGRESS_PER_GB;
 
   const storageCostCents = Math.max(1, Math.round(deltaStorageEur * 100));
   const bandwidthCostCents = Math.round(deltaEgressEur * 100);
@@ -252,6 +400,8 @@ export function calculateQuotaUpgradeQuote(params: {
   const ethAmount = (eurAmount / REFERENCE_ETH_EUR).toFixed(6);
 
   return {
+    awsRegion: regionSpec.code,
+    awsRegionLabel: regionSpec.shortLabel,
     storageTierMb: targetMb,
     retentionDays: targetDays,
     recommendedAwsClass,

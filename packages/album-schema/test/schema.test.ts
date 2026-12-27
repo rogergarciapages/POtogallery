@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ALBUM_SCHEMA_VERSION,
+  AWS_REGION_CATALOG,
+  DEFAULT_AWS_REGION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
@@ -12,6 +14,8 @@ import {
   calculatePremiumPlanQuote,
   calculateQuotaUpgradeQuote,
   computeEscrowBreakdown,
+  getAwsBucketNameForRegion,
+  getAwsRegionSpec,
   isUserPremiumActive,
   parseAlbum,
   parseAwsScalingResult,
@@ -749,4 +753,52 @@ test("Premium Sin Anuncios pricing, AWS storage counterpart, and subscription or
     freeProfile.accountStorageCapBytes,
     FREE_ACCOUNT_STORAGE_CAP_BYTES,
   );
+  assert.equal(freeProfile.preferredAwsRegion, DEFAULT_AWS_REGION);
+});
+
+test("Multi-region AWS S3 catalog, regional quota pricing, and bucket naming validate cleanly", () => {
+  assert.equal(AWS_REGION_CATALOG.length, 6);
+  assert.equal(getAwsBucketNameForRegion("eu-south-2"), "potoalbum-eu-south-2-vault");
+  assert.equal(getAwsRegionSpec("eu-south-2").shortLabel, "España (EU)");
+
+  const virginia = calculateQuotaUpgradeQuote({
+    currentLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    targetLimitBytes: 10 * 1024 * 1024 * 1024,
+    currentRetentionDays: DEFAULT_GALLERY_RETENTION_DAYS,
+    targetRetentionDays: 365,
+    awsRegion: "us-east-1",
+  });
+  const spain = calculateQuotaUpgradeQuote({
+    currentLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    targetLimitBytes: 10 * 1024 * 1024 * 1024,
+    currentRetentionDays: DEFAULT_GALLERY_RETENTION_DAYS,
+    targetRetentionDays: 365,
+    awsRegion: "eu-south-2",
+  });
+  const saoPaulo = calculateQuotaUpgradeQuote({
+    currentLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    targetLimitBytes: 10 * 1024 * 1024 * 1024,
+    currentRetentionDays: DEFAULT_GALLERY_RETENTION_DAYS,
+    targetRetentionDays: 365,
+    awsRegion: "sa-east-1",
+  });
+
+  assert.equal(virginia.awsRegion, "us-east-1");
+  assert.equal(spain.awsRegion, "eu-south-2");
+  assert.equal(saoPaulo.awsRegion, "sa-east-1");
+  assert.ok(virginia.totalCents <= spain.totalCents);
+  assert.ok(spain.totalCents < saoPaulo.totalCents);
+
+  const regionalTrip = parseTrip({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    id: "trip-spain-aws",
+    slug: "pirineo-aragon",
+    title: "Pirineo de Aragón",
+    startDate: "2026-11-01",
+    awsRegion: "eu-south-2",
+    albumIds: [],
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(regionalTrip.awsRegion, "eu-south-2");
 });

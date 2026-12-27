@@ -1,14 +1,27 @@
 "use client";
 
 import {
+  DEFAULT_AWS_REGION,
+  getAwsRegionSpec,
   resolveTripDefaultLimits,
+  type AwsRegionCode,
   type Gallery,
   type GalleryVisibility,
 } from "@potoalbum/album-schema";
-import { ArrowLeft, FolderPlus, Globe, Link2, Loader2, Lock } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  FolderPlus,
+  Globe,
+  Globe2,
+  Link2,
+  Loader2,
+  Lock,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AwsRegionSelector } from "@/components/AwsRegionSelector";
 import { createClient } from "@/lib/supabase/client";
 import { mapGalleryRow, slugify, type GalleryRow } from "@/lib/supabase/mappers";
 
@@ -18,6 +31,7 @@ interface CreateGalleryOrTripFormProps {
   initialGalleries: Gallery[];
   preselectedGalleryId?: string;
   isPremium?: boolean;
+  defaultAwsRegion?: AwsRegionCode;
 }
 
 const VISIBILITY_OPTIONS: Array<{
@@ -52,6 +66,7 @@ export function CreateGalleryOrTripForm({
   initialGalleries,
   preselectedGalleryId,
   isPremium = false,
+  defaultAwsRegion = DEFAULT_AWS_REGION,
 }: CreateGalleryOrTripFormProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"trip" | "gallery">("trip");
@@ -82,6 +97,9 @@ export function CreateGalleryOrTripForm({
   const [summary, setSummary] = useState("");
   const [tripVisibility, setTripVisibility] =
     useState<GalleryVisibility>("private");
+  const [tripAwsRegion, setTripAwsRegion] =
+    useState<AwsRegionCode>(defaultAwsRegion);
+  const [showRegionPicker, setShowRegionPicker] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -164,6 +182,7 @@ export function CreateGalleryOrTripForm({
           storage_limit_bytes: tripDefaults.storageLimitBytes,
           retention_days: tripDefaults.retentionDays,
           expires_at: expiresAtIso,
+          aws_region: tripAwsRegion,
           aws_storage_class: tripDefaults.awsStorageClass,
           inherit_gallery_style: Boolean(parentGallery),
           ...(parentGallery?.layoutConfig
@@ -409,6 +428,55 @@ export function CreateGalleryOrTripForm({
             </div>
           </fieldset>
 
+          {/* Discreet on-demand AWS region disclosure (zero friction by default) */}
+          <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)]/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-stone-700">
+                <Globe2
+                  className="h-4 w-4 shrink-0 text-[var(--accent)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  Zona AWS del viaje:{" "}
+                  <strong className="font-semibold text-stone-900">
+                    {getAwsRegionSpec(tripAwsRegion).shortLabel}
+                  </strong>{" "}
+                  <span className="font-mono text-[11px] text-stone-500">
+                    ({tripAwsRegion})
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-expanded={showRegionPicker}
+                onClick={() => setShowRegionPicker((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-900"
+              >
+                <span>{showRegionPicker ? "Ocultar zonas" : "Cambiar zona"}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    showRegionPicker ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {showRegionPicker && (
+              <div className="mt-3.5 space-y-2.5 border-t border-[var(--hairline)] pt-3.5">
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  La zona queda fijada para este viaje al crearlo (evitando
+                  costes de transferencia entre regiones al subir tus fotos).
+                </p>
+                <AwsRegionSelector
+                  value={tripAwsRegion}
+                  onChange={setTripAwsRegion}
+                  compact
+                />
+              </div>
+            )}
+          </div>
+
           {errorMessage && (
             <p
               role="alert"
@@ -503,6 +571,55 @@ export function CreateGalleryOrTripForm({
               })}
             </div>
           </fieldset>
+
+          {/* Discreet on-demand AWS region disclosure (zero friction by default) */}
+          <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)]/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs text-stone-700">
+                <Globe2
+                  className="h-4 w-4 shrink-0 text-[var(--accent)]"
+                  aria-hidden="true"
+                />
+                <span>
+                  Zona AWS del viaje:{" "}
+                  <strong className="font-semibold text-stone-900">
+                    {getAwsRegionSpec(tripAwsRegion).shortLabel}
+                  </strong>{" "}
+                  <span className="font-mono text-[11px] text-stone-500">
+                    ({tripAwsRegion})
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-expanded={showRegionPicker}
+                onClick={() => setShowRegionPicker((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-900"
+              >
+                <span>{showRegionPicker ? "Ocultar zonas" : "Cambiar zona"}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    showRegionPicker ? "rotate-180" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {showRegionPicker && (
+              <div className="mt-3.5 space-y-2.5 border-t border-[var(--hairline)] pt-3.5">
+                <p className="text-[11px] leading-relaxed text-stone-500">
+                  La zona queda fijada para este viaje al crearlo (evitando
+                  costes de transferencia entre regiones al subir tus fotos).
+                </p>
+                <AwsRegionSelector
+                  value={tripAwsRegion}
+                  onChange={setTripAwsRegion}
+                  compact
+                />
+              </div>
+            )}
+          </div>
 
           {errorMessage && (
             <p

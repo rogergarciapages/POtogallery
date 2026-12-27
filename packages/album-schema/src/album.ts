@@ -3,7 +3,9 @@ import { GalleryVisibilitySchema } from "./gallery.js";
 import { TripLayoutConfigSchema } from "./layout.js";
 import { MediaAssetSchema } from "./media.js";
 import {
+  AwsRegionCodeSchema,
   AwsStorageClassSchema,
+  DEFAULT_AWS_REGION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
 } from "./quota-scaling.js";
@@ -71,6 +73,7 @@ export const TripSchema = z.object({
     .default(DEFAULT_GALLERY_RETENTION_DAYS)
     .optional(),
   expiresAt: z.string().datetime().nullable().optional(),
+  awsRegion: AwsRegionCodeSchema.default(DEFAULT_AWS_REGION).optional(),
   awsStorageClass: AwsStorageClassSchema.optional(),
   awsLifecycleRuleId: z.string().min(1).nullable().optional(),
   shareViews: z.number().int().nonnegative().optional(),

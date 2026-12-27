@@ -9,6 +9,7 @@ import {
   PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
   PREMIUM_BANDWIDTH_LIMIT_BYTES,
   QUOTA_CATEGORY_LABELS,
+  parseAwsRegionCode,
   parseAwsScalingResult,
   parseEscrowOrder,
   parseGallery,
@@ -54,6 +55,7 @@ export interface ProfileRow {
   premium_activated_at?: string | null;
   premium_renews_at?: string | null;
   account_storage_cap_bytes?: number | string | null;
+  preferred_aws_region?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -88,6 +90,7 @@ export interface TripRow {
   storage_limit_bytes?: number | string | null;
   retention_days: number;
   expires_at?: string | null;
+  aws_region?: string | null;
   aws_storage_class?: string | null;
   aws_lifecycle_rule_id?: string | null;
   share_views: number;
@@ -171,6 +174,7 @@ export function mapProfileRow(row: ProfileRow): UserProfile {
       row.account_storage_cap_bytes != null
         ? Number(row.account_storage_cap_bytes)
         : FREE_ACCOUNT_STORAGE_CAP_BYTES,
+    preferredAwsRegion: parseAwsRegionCode(row.preferred_aws_region),
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   });
@@ -260,6 +264,7 @@ export function mapTripRow(row: TripRow): Trip {
               60 *
               1000,
         ).toISOString(),
+    awsRegion: parseAwsRegionCode(row.aws_region),
     awsStorageClass:
       row.aws_storage_class === "STANDARD_IA" ||
       row.aws_storage_class === "GLACIER_IR"

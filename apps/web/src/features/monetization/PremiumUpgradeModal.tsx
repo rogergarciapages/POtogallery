@@ -659,7 +659,7 @@ export function PremiumUpgradeModal({
                   <p className="text-xs font-semibold text-stone-900">
                     Método de pago
                   </p>
-                  <div className="mt-2 grid grid-cols-3 gap-2.5">
+                  <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {(
                       [
                         {
@@ -667,44 +667,65 @@ export function PremiumUpgradeModal({
                           label: "Stripe",
                           sub: formatEur(quote.amountCents),
                           Icon: CreditCard,
+                          comingSoon: false,
                         },
                         {
                           id: "bitcoin",
                           label: "Bitcoin",
                           sub: `${quote.btcAmount} BTC`,
                           Icon: Coins,
+                          comingSoon: true,
                         },
                         {
                           id: "ethereum",
                           label: "Ethereum",
                           sub: `${quote.ethAmount} ETH`,
                           Icon: Wallet,
+                          comingSoon: true,
                         },
                       ] as const
-                    ).map(({ id, label, sub, Icon }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPaymentMethod(id)}
-                        className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
-                          paymentMethod === id
-                            ? "border-stone-900 bg-stone-900 text-stone-50"
-                            : "border-[var(--hairline)] bg-[var(--surface)] text-stone-700 hover:border-stone-400"
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                        <span className="text-xs font-semibold">{label}</span>
-                        <span
-                          className={`font-mono text-[10px] ${
-                            paymentMethod === id
-                              ? "text-stone-300"
-                              : "text-stone-500"
+                    ).map(({ id, label, sub, Icon, comingSoon }) => {
+                      const active = !comingSoon && paymentMethod === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={comingSoon}
+                          aria-disabled={comingSoon}
+                          onClick={() => {
+                            if (!comingSoon) setPaymentMethod(id);
+                          }}
+                          className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
+                            comingSoon
+                              ? "cursor-not-allowed border-[var(--hairline)] bg-[var(--surface-subtle)]/60 text-stone-500 opacity-75"
+                              : active
+                                ? "hl-p2 cursor-pointer"
+                                : "cursor-pointer border-[var(--hairline)] bg-[var(--surface)] text-stone-700 hover:border-stone-400"
                           }`}
                         >
-                          {sub}
-                        </span>
-                      </button>
-                    ))}
+                          <div className="flex w-full items-center justify-between gap-1.5">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                            {comingSoon && (
+                              <span className="hl-p3 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider">
+                                Coming soon
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs font-semibold">{label}</span>
+                          <span
+                            className={`font-mono text-[10px] ${
+                              comingSoon
+                                ? "text-stone-400"
+                                : active
+                                  ? "opacity-85"
+                                  : "text-stone-500"
+                            }`}
+                          >
+                            {comingSoon ? "Próximamente" : sub}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

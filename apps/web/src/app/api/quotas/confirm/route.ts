@@ -85,13 +85,22 @@ export async function POST(request: Request) {
       `${existingOrder.paymentMethod}-verified-${existingOrder.orderCode.toLowerCase()}`;
   }
 
-  // 1. Execute AWS S3 scaling (live SigV4 lifecycle rule if AWS env set, otherwise verified dry-run)
+  // Fetch current trip to honor its immutable AWS region and creation date
+  const { data: currentTripRow } = await supabase
+    .from("trips")
+    .select("*")
+    .eq("id", existingOrder.tripId)
+    .eq("owner_id", user.id)
+    .single();
+
+  // 1. Execute AWS S3 scaling in the trip's configured AWS region
   const { result: awsResult, lifecycleXml, tagsPayload } =
     await scaleTripOnAwsS3({
       tripId: existingOrder.tripId,
       userId: user.id,
       newLimitBytes: existingOrder.newLimitBytes,
       newRetentionDays: existingOrder.newRetentionDays,
+      awsRegion: currentTripRow?.aws_region as string | null | undefined,
     });
 
   // 2. Persist AWS scaling audit event
@@ -116,12 +125,6 @@ export async function POST(request: Request) {
   });
 
   // 3. Compute new expiration date (extending from trip creation or from now if expired)
-  const { data: currentTripRow } = await supabase
-    .from("trips")
-    .select("*")
-    .eq("id", existingOrder.tripId)
-    .eq("owner_id", user.id)
-    .single();
 
   const nowMs = Date.now();
   const createdMs = currentTripRow
