@@ -7,6 +7,7 @@ import {
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  MARKETING_CAMPAIGN_TEMPLATES,
   PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
   PREMIUM_TRIP_LIMIT_BYTES,
   PREMIUM_TRIP_RETENTION_DAYS,
@@ -15,6 +16,7 @@ import {
   calculateQuotaUpgradeQuote,
   computeEscrowBreakdown,
   evaluateGalleryShareAccess,
+  getActiveGalleryCampaign,
   getAwsBucketNameForRegion,
   getAwsRegionSpec,
   isUserPremiumActive,
@@ -23,7 +25,10 @@ import {
   parseEscrowOrder,
   parseGallery,
   parseGalleryCategoryMeta,
+  parseGalleryProtectionConfig,
+  parseGalleryWhiteLabelConfig,
   parseGearList,
+  parseMarketingCampaigns,
   parseMarketplaceListing,
   parseMediaAsset,
   parseMediaPresentation,
@@ -901,4 +906,63 @@ test("Redefined Gallery categories, timed sharing, merch/Pixabay resellers, and 
     ],
   });
   assert.equal(photoWithReseller.resellerLinks[0]?.platform, "pixabay");
+});
+
+test("Pro gallery protection, white-label branding, cinematic covers, per-photo privacy, and marketing automations validate cleanly", () => {
+  const protection = parseGalleryProtectionConfig({
+    watermarkEnabled: true,
+    watermarkType: "text",
+    watermarkText: "© Estudio Clara Vidal",
+    watermarkPosition: "tiled",
+    watermarkOpacity: 0.35,
+    rightClickProtected: true,
+    rightClickMessage: "Imagen protegida. Disponible en nuestra tienda.",
+    passwordEnabled: true,
+    accessPassword: "CLARA-2026",
+  });
+  assert.equal(protection.watermarkEnabled, true);
+  assert.equal(protection.rightClickProtected, true);
+  assert.equal(protection.passwordEnabled, true);
+
+  const whiteLabel = parseGalleryWhiteLabelConfig({
+    enabled: true,
+    brandName: "Estudio Clara Vidal",
+    brandTagline: "Fotografía editorial y bodas",
+    customDomainLabel: "galerias.claravidal.com",
+    primaryBrandColorHex: "#1F5FD6",
+    hidePlatformBranding: true,
+  });
+  assert.equal(whiteLabel.hidePlatformBranding, true);
+
+  const campaigns = parseMarketingCampaigns([
+    { ...MARKETING_CAMPAIGN_TEMPLATES[0]!, enabled: true },
+    { ...MARKETING_CAMPAIGN_TEMPLATES[9]!, enabled: false },
+  ]);
+  assert.equal(campaigns.length, 2);
+  assert.equal(getActiveGalleryCampaign(campaigns)?.preset, "early_bird");
+
+  const lockedPhoto = parseMediaPresentation({
+    privacyLevel: "password_protected",
+    itemPassword: "VIP",
+    aiTags: ["atardecer", "retrato", "mar"],
+  });
+  assert.equal(lockedPhoto.privacyLevel, "password_protected");
+  assert.equal(lockedPhoto.aiTags.length, 3);
+
+  const proGallery = parseGallery({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    id: "gal-pro-01",
+    ownerId: "user-1",
+    slug: "estudio-clara-editorial",
+    title: "Editorial Primavera",
+    category: "client",
+    coverStyle: "cinematic_fullbleed",
+    protectionConfig: protection,
+    whiteLabelConfig: whiteLabel,
+    marketingCampaigns: campaigns,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(proGallery.coverStyle, "cinematic_fullbleed");
+  assert.equal(proGallery.whiteLabelConfig?.brandName, "Estudio Clara Vidal");
 });

@@ -16,6 +16,7 @@ import {
   type MediaFrameStyle,
   type MediaMargin,
   type MediaPresentation,
+  type MediaPrivacyLevel,
   type ResellerPlatform,
   type TripLayoutMode,
 } from "@potoalbum/album-schema";
@@ -122,6 +123,9 @@ export function MediaStyleEditor({
     useState<ResellerPlatform>("pixabay");
   const [resellerUrlInput, setResellerUrlInput] = useState("");
   const [resellerError, setResellerError] = useState<string | null>(null);
+  const [aiTagsInput, setAiTagsInput] = useState(
+    (persisted.aiTags ?? []).join(", "),
+  );
 
   const panDragRef = useRef<{
     pointerId: number;
@@ -765,6 +769,69 @@ export function MediaStyleEditor({
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Granular per-photo privacy & AI Search tags */}
+          {isVisualMedia && (
+            <div className="space-y-3 rounded-2xl border border-[var(--hairline)] bg-stone-50/70 p-3.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600">
+                Privacidad individual y etiquetas AI Search
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: "inherit", label: "Visible" },
+                    { id: "hidden_from_guests", label: "Oculta" },
+                    { id: "password_protected", label: "Con clave" },
+                  ] as Array<{ id: MediaPrivacyLevel; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => commitPatch({ privacyLevel: opt.id })}
+                    className={`cursor-pointer rounded-xl border px-2 py-1.5 text-[11px] font-medium ${
+                      (draft.privacyLevel ?? "inherit") === opt.id
+                        ? "hl-p2"
+                        : "border-stone-200 bg-white text-stone-700"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {draft.privacyLevel === "password_protected" && (
+                <input
+                  type="text"
+                  maxLength={64}
+                  placeholder="Contraseña solo para esta foto"
+                  value={draft.itemPassword ?? ""}
+                  onChange={(e) =>
+                    commitPatch({ itemPassword: e.target.value || null })
+                  }
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-1.5 font-mono text-xs text-stone-900"
+                />
+              )}
+
+              <label className="block text-[11px] text-stone-600">
+                <span>Etiquetas de búsqueda inteligente (separadas por coma)</span>
+                <input
+                  type="text"
+                  placeholder="atardecer, retrato, costa, boda"
+                  value={aiTagsInput}
+                  onChange={(e) => setAiTagsInput(e.target.value)}
+                  onBlur={() => {
+                    const tags = aiTagsInput
+                      .split(",")
+                      .map((t) => t.trim())
+                      .filter((t) => t.length > 0)
+                      .slice(0, 12);
+                    commitPatch({ aiTags: tags });
+                  }}
+                  className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-900"
+                />
+              </label>
             </div>
           )}
 

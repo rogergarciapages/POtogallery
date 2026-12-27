@@ -38,6 +38,12 @@ export function SiteHeader({
                 Dashboard
               </Link>
               <Link
+                href="/clients"
+                className="hidden text-sm text-stone-600 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Clientes
+              </Link>
+              <Link
                 href="/market"
                 className="text-sm text-stone-600 transition-colors hover:text-stone-900"
               >

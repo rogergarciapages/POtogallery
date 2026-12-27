@@ -2,6 +2,8 @@
 
 import {
   DEFAULT_GALLERY_CATEGORY_META,
+  DEFAULT_GALLERY_PROTECTION_CONFIG,
+  DEFAULT_GALLERY_WHITELABEL_CONFIG,
   DEFAULT_TRIP_LAYOUT_CONFIG,
   GALLERY_CATEGORY_CATALOG,
   MERCH_PRODUCT_CATALOG,
@@ -10,13 +12,20 @@ import {
   formatCurrencyCents,
   getGalleryCategoryMeta,
   parseGalleryCategoryMeta,
+  parseGalleryProtectionConfig,
+  parseGalleryWhiteLabelConfig,
+  parseMarketingCampaigns,
+  type CinematicCoverStyle,
   type ClientDeliveryStatus,
   type Gallery,
   type GalleryCardWidth,
   type GalleryCategory,
   type GalleryCategoryMeta,
+  type GalleryProtectionConfig,
   type GalleryResellerLink,
   type GalleryShareMode,
+  type GalleryWhiteLabelConfig,
+  type MarketingCampaign,
   type MarketplaceListing,
   type MerchProductType,
   type ResellerPlatform,
@@ -28,13 +37,17 @@ import {
   Check,
   Clock,
   Copy,
+  Crown,
   ExternalLink,
   Globe,
   Link2,
   Loader2,
   Lock,
+  Megaphone,
   Plus,
   Settings2,
+  Share2,
+  Shield,
   ShieldCheck,
   ShoppingBag,
   Trash2,
@@ -42,9 +55,16 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { CinematicCoverHero } from "@/features/galleries/CinematicCoverHero";
+import { ConnectedPrintShop } from "@/features/galleries/ConnectedPrintShop";
 import { GalleryCategoryCard } from "@/features/galleries/GalleryCategoryCard";
+import { GalleryPasswordGate } from "@/features/galleries/GalleryPasswordGate";
+import {
+  MarketingAutomationsSection,
+  ProtectionSettingsSection,
+  WhiteLabelAndCoverSection,
+} from "@/features/galleries/GalleryProSettingsTabs";
 import { EditorModal } from "@/features/trips/EditorModal";
-import { FullWidthTitle } from "@/features/trips/FullWidthTitle";
 import {
   resolveEffectiveTripLayout,
   resolveGalleryAppearance,
@@ -103,6 +123,23 @@ export function GalleryHubView({
   const [linkedGearIdsDraft, setLinkedGearIdsDraft] = useState<string[]>(
     gallery.linkedGearIds ?? [],
   );
+  const [coverStyleDraft, setCoverStyleDraft] = useState<CinematicCoverStyle>(
+    gallery.coverStyle ?? "editorial_minimal",
+  );
+  const [protectionDraft, setProtectionDraft] =
+    useState<GalleryProtectionConfig>(
+      gallery.protectionConfig ?? DEFAULT_GALLERY_PROTECTION_CONFIG,
+    );
+  const [whiteLabelDraft, setWhiteLabelDraft] =
+    useState<GalleryWhiteLabelConfig>(
+      gallery.whiteLabelConfig ?? DEFAULT_GALLERY_WHITELABEL_CONFIG,
+    );
+  const [campaignsDraft, setCampaignsDraft] = useState<MarketingCampaign[]>(
+    gallery.marketingCampaigns ?? [],
+  );
+  const [settingsTab, setSettingsTab] = useState<
+    "general" | "protection" | "whitelabel" | "marketing"
+  >("general");
 
   // Quick reseller input draft
   const [newResellerPlatform, setNewResellerPlatform] =
@@ -124,8 +161,38 @@ export function GalleryHubView({
     );
     setMetaDraft(gallery.categoryMeta ?? DEFAULT_GALLERY_CATEGORY_META);
     setLinkedGearIdsDraft(gallery.linkedGearIds ?? []);
+    setCoverStyleDraft(gallery.coverStyle ?? "editorial_minimal");
+    setProtectionDraft(
+      gallery.protectionConfig ?? DEFAULT_GALLERY_PROTECTION_CONFIG,
+    );
+    setWhiteLabelDraft(
+      gallery.whiteLabelConfig ?? DEFAULT_GALLERY_WHITELABEL_CONFIG,
+    );
+    setCampaignsDraft(gallery.marketingCampaigns ?? []);
+    setSettingsTab("general");
     setErrorMessage(null);
     setSettingsOpen(true);
+  };
+
+  const handleNativeShare = async () => {
+    const shareUrl = gallery.shareToken
+      ? `${window.location.origin}/g/${gallery.shareToken}`
+      : window.location.href;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: gallery.title,
+          text: gallery.description || `Galería ${gallery.title}`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled native share sheet — fall back quietly
+      }
+    }
+    await navigator.clipboard.writeText(shareUrl);
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 2000);
   };
 
   const handleCopyShareLink = async () => {
@@ -198,6 +265,9 @@ export function GalleryHubView({
 
     try {
       const validatedMeta = parseGalleryCategoryMeta(metaDraft);
+      const validatedProtection = parseGalleryProtectionConfig(protectionDraft);
+      const validatedWhiteLabel = parseGalleryWhiteLabelConfig(whiteLabelDraft);
+      const validatedCampaigns = parseMarketingCampaigns(campaignsDraft);
       const expiresAtIso =
         shareModeDraft === "timed"
           ? shareExpiresDraft
@@ -222,6 +292,10 @@ export function GalleryHubView({
           visibility: nextVisibility,
           category_meta: validatedMeta,
           linked_gear_ids: linkedGearIdsDraft,
+          cover_style: coverStyleDraft,
+          protection_config: validatedProtection,
+          whitelabel_config: validatedWhiteLabel,
+          marketing_campaigns: validatedCampaigns,
           updated_at: new Date().toISOString(),
         })
         .eq("id", gallery.id)
@@ -245,147 +319,199 @@ export function GalleryHubView({
     }
   };
 
+  const coverImages = [
+    ...(gallery.coverUrl ? [gallery.coverUrl] : []),
+    ...trips.map((t) => t.coverUrl).filter((u): u is string => Boolean(u)),
+  ];
+  const hidePlatformBrand = Boolean(
+    isPublicShareRoute &&
+      gallery.whiteLabelConfig?.enabled &&
+      gallery.whiteLabelConfig?.hidePlatformBranding,
+  );
+
   return (
-    <div
-      data-preserve-palette="true"
-      style={{
-        backgroundColor: appearance.bgHex,
-        color: appearance.textColorHex,
-        colorScheme: appearance.isDark ? "dark" : "light",
-      }}
-      className="min-h-dvh"
+    <GalleryPasswordGate
+      galleryId={gallery.id}
+      title={gallery.title}
+      protection={gallery.protectionConfig}
+      whiteLabel={gallery.whiteLabelConfig}
+      bypass={isOwner}
     >
-      <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-8 sm:pt-14">
-        {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {!isPublicShareRoute ? (
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 text-xs opacity-75 transition-opacity hover:opacity-100"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Volver al dashboard</span>
-            </Link>
-          ) : (
-            <Link
-              href="/"
-              className="font-[family-name:var(--font-serif)] text-xl"
-              style={{ color: appearance.titleColorHex }}
-            >
-              POtoalbum
-            </Link>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${appearance.badgeClass}`}
-            >
-              <span>{categoryInfo.label}</span>
-            </span>
-
-            {isOwner && gallery.shareToken && shareStatus.isAccessible && (
-              <button
-                type="button"
-                onClick={() => void handleCopyShareLink()}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  appearance.isDark
-                    ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
-                    : "border-black/20 bg-white/80 text-stone-900 hover:bg-white"
-                }`}
+      <div
+        data-preserve-palette="true"
+        style={{
+          backgroundColor: appearance.bgHex,
+          color: appearance.textColorHex,
+          colorScheme: appearance.isDark ? "dark" : "light",
+        }}
+        className="min-h-dvh"
+      >
+        <main className="mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-8 sm:pt-14">
+          {/* Top bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {!isPublicShareRoute ? (
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-1.5 text-xs opacity-75 transition-opacity hover:opacity-100"
               >
-                {copiedUrl ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>URL copiada</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      {shareStatus.isTimed && shareStatus.daysRemaining
-                        ? `Copiar enlace (${shareStatus.daysRemaining}d)`
-                        : "Copiar URL única"}
-                    </span>
-                  </>
-                )}
-              </button>
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Volver al dashboard</span>
+              </Link>
+            ) : hidePlatformBrand ? (
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] opacity-80">
+                {gallery.whiteLabelConfig?.brandName || gallery.title}
+              </span>
+            ) : (
+              <Link
+                href="/"
+                className="font-[family-name:var(--font-serif)] text-xl"
+                style={{ color: appearance.titleColorHex }}
+              >
+                POtoalbum
+              </Link>
             )}
 
-            {isOwner && (
-              <>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${appearance.badgeClass}`}
+              >
+                <span>{categoryInfo.label}</span>
+              </span>
+
+              {shareStatus.isAccessible && (
                 <button
                   type="button"
-                  onClick={openSettings}
+                  onClick={() => void handleNativeShare()}
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     appearance.isDark
                       ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
                       : "border-black/20 bg-white/80 text-stone-900 hover:bg-white"
                   }`}
                 >
-                  <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Categoría, enlace y tienda</span>
+                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Compartir</span>
                 </button>
-                <Link
-                  href={`/create?galleryId=${gallery.id}`}
-                  className="hl-p1 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Añadir colección / viaje</span>
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
+              )}
 
-        {/* Gallery Hero Title */}
-        <header className="mt-8">
-          <FullWidthTitle
-            as="h1"
-            text={gallery.title}
-            fullWidth={appearance.titleFullWidth}
-            minFontPx={28}
-            maxFontPx={160}
-            style={appearance.pageTitleStyle}
-            className={appearance.pageTitleClass}
-          />
-          {gallery.description && (
-            <p
-              style={appearance.pageDescStyle}
-              className={`mt-3 max-w-2xl leading-relaxed ${appearance.pageDescClass}`}
-            >
-              {gallery.description}
-            </p>
-          )}
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs opacity-75">
-            <span>
-              {trips.length}{" "}
-              {trips.length === 1 ? "capítulo / viaje" : "capítulos / viajes"}
-            </span>
-            <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              {gallery.shareMode === "indefinite" ? (
+              {isOwner && gallery.shareToken && shareStatus.isAccessible && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareLink()}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    appearance.isDark
+                      ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                      : "border-black/20 bg-white/80 text-stone-900 hover:bg-white"
+                  }`}
+                >
+                  {copiedUrl ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>URL copiada</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {shareStatus.isTimed && shareStatus.daysRemaining
+                          ? `Copiar enlace (${shareStatus.daysRemaining}d)`
+                          : "Copiar URL única"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {isOwner && (
                 <>
-                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Enlace compartido indefinido</span>
-                </>
-              ) : gallery.shareMode === "timed" ? (
-                <>
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    {shareStatus.isExpired
-                      ? "Enlace temporal caducado"
-                      : `Enlace temporal · ${shareStatus.daysRemaining} días restantes`}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Galería privada</span>
+                  <button
+                    type="button"
+                    onClick={openSettings}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      appearance.isDark
+                        ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                        : "border-black/20 bg-white/80 text-stone-900 hover:bg-white"
+                    }`}
+                  >
+                    <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Pro · Protección, marca y tienda</span>
+                  </button>
+                  <Link
+                    href={`/create?galleryId=${gallery.id}`}
+                    className="hl-p1 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Añadir colección / viaje</span>
+                  </Link>
                 </>
               )}
-            </span>
+            </div>
           </div>
-        </header>
+
+          {/* Cinematic Cover + White-Label Hero */}
+          <CinematicCoverHero
+            title={gallery.title}
+            description={gallery.description}
+            coverStyle={gallery.coverStyle ?? "editorial_minimal"}
+            coverImages={coverImages}
+            whiteLabel={gallery.whiteLabelConfig}
+            titleStyle={appearance.pageTitleStyle}
+            titleClass={appearance.pageTitleClass}
+            descStyle={appearance.pageDescStyle}
+            descClass={appearance.pageDescClass}
+            titleFullWidth={appearance.titleFullWidth}
+            isDarkCanvas={appearance.isDark}
+            metaRow={
+              <div className="flex flex-wrap items-center gap-3 text-xs opacity-80">
+                <span>
+                  {trips.length}{" "}
+                  {trips.length === 1
+                    ? "capítulo / viaje"
+                    : "capítulos / viajes"}
+                </span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
+                  {gallery.shareMode === "indefinite" ? (
+                    <>
+                      <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Enlace compartido indefinido</span>
+                    </>
+                  ) : gallery.shareMode === "timed" ? (
+                    <>
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {shareStatus.isExpired
+                          ? "Enlace temporal caducado"
+                          : `Enlace temporal · ${shareStatus.daysRemaining} días restantes`}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Galería privada</span>
+                    </>
+                  )}
+                </span>
+                {gallery.protectionConfig?.watermarkEnabled && (
+                  <>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Protegida con marca de agua</span>
+                    </span>
+                  </>
+                )}
+              </div>
+            }
+          />
+
+          {/* Active Marketing Automation Campaign Banner + Connected Print Shop */}
+          <ConnectedPrintShop
+            galleryTitle={gallery.title}
+            categoryMeta={gallery.categoryMeta}
+            campaigns={gallery.marketingCampaigns}
+            isDarkCanvas={appearance.isDark}
+            samplePhotoTitle={trips[0]?.trip.title ?? gallery.title}
+          />
 
         {/* Category-Specific Visual Card (Event Date/Time, Client, Studio, Product, General Shop + Pixabay) */}
         <div className="mt-8">
@@ -580,6 +706,57 @@ export function GalleryHubView({
           onClose={() => setSettingsOpen(false)}
         >
           <form onSubmit={handleSaveSettings} className="space-y-6">
+            {/* Pro Studio Modal Tabs */}
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)] p-1.5">
+              {(
+                [
+                  { id: "general", label: "Categoría y tienda", Icon: Settings2 },
+                  { id: "protection", label: "Protección y clave", Icon: Shield },
+                  { id: "whitelabel", label: "White-Label y portada", Icon: Crown },
+                  { id: "marketing", label: "Campañas", Icon: Megaphone },
+                ] as const
+              ).map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSettingsTab(id)}
+                  className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
+                    settingsTab === id
+                      ? "hl-p2"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {settingsTab === "protection" && (
+              <ProtectionSettingsSection
+                value={protectionDraft}
+                onChange={setProtectionDraft}
+              />
+            )}
+
+            {settingsTab === "whitelabel" && (
+              <WhiteLabelAndCoverSection
+                whiteLabel={whiteLabelDraft}
+                coverStyle={coverStyleDraft}
+                onChangeWhiteLabel={setWhiteLabelDraft}
+                onChangeCoverStyle={setCoverStyleDraft}
+              />
+            )}
+
+            {settingsTab === "marketing" && (
+              <MarketingAutomationsSection
+                campaigns={campaignsDraft}
+                onChange={setCampaignsDraft}
+              />
+            )}
+
+            {settingsTab === "general" && (
+              <div className="space-y-6">
             {/* 1. Category Selector */}
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-stone-500">
@@ -1184,6 +1361,8 @@ export function GalleryHubView({
                 </div>
               )}
             </div>
+              </div>
+            )}
 
             {errorMessage && (
               <p
@@ -1216,6 +1395,7 @@ export function GalleryHubView({
           </form>
         </EditorModal>
       )}
-    </div>
+      </div>
+    </GalleryPasswordGate>
   );
 }

@@ -4,6 +4,12 @@ import {
   GalleryCategorySchema,
   GalleryShareModeSchema,
 } from "./gallery-categories.js";
+import {
+  CinematicCoverStyleSchema,
+  GalleryProtectionConfigSchema,
+  GalleryWhiteLabelConfigSchema,
+  MarketingCampaignSchema,
+} from "./gallery-pro.js";
 import { GearItemSchema } from "./gear.js";
 import { TripLayoutConfigSchema } from "./layout.js";
 import {
@@ -61,6 +67,10 @@ export const GallerySchema = z.object({
   shareExpiresAt: z.string().datetime().nullable().optional(),
   categoryMeta: GalleryCategoryMetaSchema.optional(),
   linkedGearIds: z.array(z.string().min(1)).default([]),
+  coverStyle: CinematicCoverStyleSchema.default("editorial_minimal"),
+  protectionConfig: GalleryProtectionConfigSchema.optional(),
+  whiteLabelConfig: GalleryWhiteLabelConfigSchema.optional(),
+  marketingCampaigns: z.array(MarketingCampaignSchema).default([]),
   coverUrl: z.string().min(1).nullable().optional(),
   layoutConfig: TripLayoutConfigSchema.optional(),
   createdAt: z.string().datetime(),

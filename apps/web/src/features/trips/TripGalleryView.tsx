@@ -50,6 +50,8 @@ import {
   Loader2,
   Lock,
   Pencil,
+  Play,
+  Search,
   Share2,
   Tag,
   Type,
@@ -66,7 +68,11 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
+import { ConnectedPrintShop } from "@/features/galleries/ConnectedPrintShop";
 import { GalleryCategoryCard } from "@/features/galleries/GalleryCategoryCard";
+import { GalleryPasswordGate } from "@/features/galleries/GalleryPasswordGate";
+import { ProtectedMediaLayer } from "@/features/galleries/ProtectedMediaLayer";
+import { SlideshowPlayer } from "@/features/galleries/SlideshowPlayer";
 import { EditorModal } from "@/features/trips/EditorModal";
 import { FullWidthTitle } from "@/features/trips/FullWidthTitle";
 import {
@@ -257,6 +263,9 @@ export function TripGalleryView({
   const [editingNoteAssetId, setEditingNoteAssetId] = useState<string | null>(
     null,
   );
+  const [slideshowOpen, setSlideshowOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Live @dnd-kit drag-reflow + multi-selection + OS file upload state
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -266,9 +275,58 @@ export function TripGalleryView({
 
   const lastSelectedIndexRef = useRef<number | null>(null);
 
+  const canEdit = isOwner && viewerMode === "owner";
+
+  const visibleMemories = useMemo(() => {
+    const base = canEdit
+      ? memories
+      : memories.filter(
+          (asset) =>
+            (asset.presentation?.privacyLevel ?? "inherit") !==
+            "hidden_from_guests",
+        );
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((asset) => {
+      const haystack = [
+        asset.caption ?? "",
+        asset.alt,
+        asset.locationLabel ?? "",
+        asset.exif?.cameraMake ?? "",
+        asset.exif?.cameraModel ?? "",
+        asset.exif?.lensModel ?? "",
+        ...(asset.gearItems ?? []).map((g) => formatGearLabel(g)),
+        ...(asset.presentation?.aiTags ?? []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [canEdit, memories, searchQuery]);
+
+  const handleNativeTripShare = async () => {
+    const url = trip.shareToken
+      ? `${window.location.origin}/share/${trip.shareToken}`
+      : window.location.href;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: trip.title,
+          text: trip.summary || `Galería ${trip.title}`,
+          url,
+        });
+        return;
+      } catch {
+        // User dismissed native share sheet
+      }
+    }
+    await navigator.clipboard.writeText(url);
+  };
+
   const memoryIds = useMemo(
-    () => memories.map((item) => item.id),
-    [memories],
+    () => visibleMemories.map((item) => item.id),
+    [visibleMemories],
   );
 
   const sensors = useSensors(
@@ -332,8 +390,6 @@ export function TripGalleryView({
     activeDragIndex >= 0 ? (memories[activeDragIndex] ?? null) : null;
 
   const hasAnySelection = selectedIds.size > 0;
-
-  const canEdit = isOwner && viewerMode === "owner";
 
   const openMemory = useCallback((index: number) => {
     setSelectedIndex(index);
@@ -1348,6 +1404,13 @@ export function TripGalleryView({
     .toUpperCase();
 
   return (
+    <GalleryPasswordGate
+      galleryId={currentParentGallery?.id ?? trip.id}
+      title={currentParentGallery?.title ?? trip.title}
+      protection={currentParentGallery?.protectionConfig}
+      whiteLabel={currentParentGallery?.whiteLabelConfig}
+      bypass={canEdit}
+    >
     <div
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -1476,8 +1539,34 @@ export function TripGalleryView({
             ) : (
               <div
                 style={{ color: appearance.textColorHex }}
-                className="flex items-center gap-2.5 text-xs"
+                className="flex flex-wrap items-center gap-2 text-xs"
               >
+                {visibleMemories.some((m) => m.mimeType.startsWith("image/")) && (
+                  <button
+                    type="button"
+                    onClick={() => setSlideshowOpen(true)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${headerButtonClass}`}
+                  >
+                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <span>Slideshow</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((v) => !v)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${headerButtonClass}`}
+                >
+                  <Search className="h-3 w-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Buscar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleNativeTripShare()}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${headerButtonClass}`}
+                >
+                  <Share2 className="h-3 w-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Compartir</span>
+                </button>
                 <span className="inline-flex items-center gap-2">
                   {sharedAuthorAvatar ? (
                     <img
@@ -1651,15 +1740,74 @@ export function TripGalleryView({
             )}
         </section>
 
-        {/* Parent gallery category card (e.g. Event Date/Time full or partial width, Client, Merch/Pixabay) */}
+        {/* Parent gallery category card + active Marketing Automation & Connected Print Shop */}
         {currentParentGallery && (
-          <div className="mb-8">
+          <div className="mb-8 space-y-4">
             <GalleryCategoryCard
               category={currentParentGallery.category ?? "trip"}
               meta={currentParentGallery.categoryMeta}
               galleryTitle={currentParentGallery.title}
               isDarkCanvas={appearance.isDark}
             />
+            <ConnectedPrintShop
+              galleryTitle={currentParentGallery.title}
+              categoryMeta={currentParentGallery.categoryMeta}
+              campaigns={currentParentGallery.marketingCampaigns}
+              isDarkCanvas={appearance.isDark}
+              samplePhotoTitle={trip.title}
+            />
+          </div>
+        )}
+
+        {/* Owner quick Slideshow + AI Gallery Search bar */}
+        {(canEdit || searchOpen) && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit &&
+                visibleMemories.some((m) => m.mimeType.startsWith("image/")) && (
+                  <button
+                    type="button"
+                    onClick={() => setSlideshowOpen(true)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${headerButtonClass}`}
+                  >
+                    <Play className="h-3 w-3" aria-hidden="true" />
+                    <span>Slideshow</span>
+                  </button>
+                )}
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen((v) => !v)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${headerButtonClass}`}
+                >
+                  <Search className="h-3 w-3" aria-hidden="true" />
+                  <span>{searchOpen ? "Ocultar búsqueda" : "AI Search"}</span>
+                </button>
+              )}
+            </div>
+
+            {searchOpen && (
+              <div className="flex w-full max-w-md items-center gap-2 rounded-full border border-black/15 bg-white/90 px-3.5 py-1.5 text-xs text-stone-900 shadow-xs">
+                <Search className="h-3.5 w-3.5 text-stone-400" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar por lugar, cámara, lente, etiquetas AI o título..."
+                  className="w-full bg-transparent text-xs text-stone-900 outline-none placeholder:text-stone-400"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Limpiar búsqueda"
+                    className="cursor-pointer text-stone-400 hover:text-stone-900"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1725,7 +1873,10 @@ export function TripGalleryView({
                 strategy={rectSortingStrategy}
               >
                 <ul className={gridContainerClass}>
-                  {memories.map((asset, index) => {
+                  {visibleMemories.map((asset, index) => {
+                    const realIndex = memories.findIndex(
+                      (m) => m.id === asset.id,
+                    );
                     const presentation =
                       asset.presentation ?? DEFAULT_MEDIA_PRESENTATION;
                     const { spanClass, aspectClass } = getItemGridLayout(
@@ -1756,7 +1907,8 @@ export function TripGalleryView({
                         isAnyDragging={activeDragId !== null}
                         isSelected={selectedIds.has(asset.id)}
                         hasAnySelection={hasAnySelection}
-                        onOpen={() => openMemory(index)}
+                        protection={currentParentGallery?.protectionConfig}
+                        onOpen={() => openMemory(realIndex >= 0 ? realIndex : index)}
                         onToggleSelect={(shiftKey) =>
                           toggleSelectAsset(asset.id, index, shiftKey)
                         }
@@ -2044,13 +2196,18 @@ export function TripGalleryView({
                   className="max-h-[66dvh] w-auto rounded-lg"
                 />
               ) : (
-                <img
-                  src={selectedAsset.previewUrl}
-                  alt={selectedAsset.alt}
-                  width={selectedAsset.width}
-                  height={selectedAsset.height}
-                  className="max-h-[66dvh] w-auto rounded-lg object-contain"
-                />
+                <ProtectedMediaLayer
+                  protection={currentParentGallery?.protectionConfig}
+                  enforce={Boolean(currentParentGallery?.protectionConfig)}
+                >
+                  <img
+                    src={selectedAsset.previewUrl}
+                    alt={selectedAsset.alt}
+                    width={selectedAsset.width}
+                    height={selectedAsset.height}
+                    className="max-h-[66dvh] w-auto rounded-lg object-contain"
+                  />
+                </ProtectedMediaLayer>
               )}
 
               {memories.length > 1 && (
@@ -2077,6 +2234,17 @@ export function TripGalleryView({
           </div>
         )}
       </dialog>
+
+      {/* Immersive Full-Screen Slideshow Player */}
+      <SlideshowPlayer
+        open={slideshowOpen}
+        onClose={() => setSlideshowOpen(false)}
+        title={trip.title}
+        assets={visibleMemories}
+        protection={currentParentGallery?.protectionConfig}
+        enforceProtection={Boolean(currentParentGallery?.protectionConfig)}
+      />
     </div>
+    </GalleryPasswordGate>
   );
 }

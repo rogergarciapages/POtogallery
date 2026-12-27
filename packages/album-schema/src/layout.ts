@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GalleryResellerLinkSchema } from "./gallery-categories.js";
+import { MediaPrivacyLevelSchema } from "./gallery-pro.js";
 
 export const TripLayoutModeSchema = z.enum(["mosaic", "bento"]);
 export type TripLayoutMode = z.infer<typeof TripLayoutModeSchema>;
@@ -221,6 +222,9 @@ export const MediaPresentationSchema = z.object({
   frameStyle: MediaFrameStyleSchema.default("none"),
   stampExifOnFrame: z.boolean().default(false),
   resellerLinks: z.array(GalleryResellerLinkSchema).default([]),
+  privacyLevel: MediaPrivacyLevelSchema.default("inherit"),
+  itemPassword: z.string().max(64).nullable().optional(),
+  aiTags: z.array(z.string().max(40)).default([]),
 });
 export type MediaPresentation = z.infer<typeof MediaPresentationSchema>;
 
@@ -238,4 +242,7 @@ export const DEFAULT_MEDIA_PRESENTATION: MediaPresentation = {
   frameStyle: "none",
   stampExifOnFrame: false,
   resellerLinks: [],
+  privacyLevel: "inherit",
+  itemPassword: null,
+  aiTags: [],
 };

@@ -8,12 +8,15 @@ import {
   formatCurrencyCents,
   formatGearLabel,
   type BorderRadius,
+  type GalleryProtectionConfig,
   type MarketplaceListing,
   type MediaAsset,
   type MediaPresentation,
 } from "@potoalbum/album-schema";
-import { ArrowUpDown, Check, ExternalLink, Pencil, Tag } from "lucide-react";
+import { ArrowUpDown, Check, ExternalLink, Lock, Pencil, Tag } from "lucide-react";
 import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import { ProtectedMediaLayer } from "@/features/galleries/ProtectedMediaLayer";
 import { CardActionMenu } from "@/features/trips/CardActionMenu";
 import { MediaFrame } from "@/features/trips/MediaFrame";
 
@@ -44,6 +47,7 @@ interface SortableGalleryItemProps {
   onEditNoteText?: () => void;
   onShowTechnicalDetails: () => void;
   onDelete?: () => void;
+  protection?: GalleryProtectionConfig | null;
 }
 
 export function SortableGalleryItem({
@@ -68,7 +72,11 @@ export function SortableGalleryItem({
   onEditNoteText,
   onShowTechnicalDetails,
   onDelete,
+  protection,
 }: SortableGalleryItemProps) {
+  const [photoUnlocked, setPhotoUnlocked] = useState(false);
+  const [photoPin, setPhotoPin] = useState("");
+  const [photoPinError, setPhotoPinError] = useState(false);
   const presentation: MediaPresentation =
     asset.presentation ?? DEFAULT_MEDIA_PRESENTATION;
   const fillVertically = presentation.fillVertically ?? false;
@@ -102,6 +110,24 @@ export function SortableGalleryItem({
     transition,
   };
 
+  const isItemLockedForGuest = Boolean(
+    !canEdit &&
+      !photoUnlocked &&
+      presentation.privacyLevel === "password_protected" &&
+      presentation.itemPassword &&
+      presentation.itemPassword.trim().length > 0,
+  );
+
+  const handleUnlockPhoto = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (photoPin.trim() === (presentation.itemPassword ?? "").trim()) {
+      setPhotoUnlocked(true);
+      setPhotoPinError(false);
+    } else {
+      setPhotoPinError(true);
+    }
+  };
+
   return (
     <li
       ref={setNodeRef}
@@ -132,29 +158,71 @@ export function SortableGalleryItem({
             isDragging ? "pointer-events-none opacity-20" : ""
           }`}
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              if (hasAnySelection) {
-                e.preventDefault();
-                onToggleSelect(e.shiftKey);
-                return;
-              }
-              onOpen();
-            }}
-            className={`block w-full cursor-pointer text-left transition-transform duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900 ${
-              fillVertically ? "flex flex-1 flex-col" : ""
-            }`}
-          >
-            <MediaFrame
-              asset={asset}
-              index={index}
-              defaultBorderRadius={defaultBorderRadius}
-              aspectClassName={aspectClass}
-              isLcpCandidate={index === 0}
-              showCaption={galleryShowCaptions}
-            />
-          </button>
+          {isItemLockedForGuest ? (
+            <div className="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] p-5 text-center">
+              <Lock className="h-5 w-5 text-stone-500" aria-hidden="true" />
+              <p className="mt-2 text-xs font-semibold text-stone-900">
+                Fotografía protegida con clave
+              </p>
+              <form
+                onSubmit={handleUnlockPhoto}
+                onClick={(e) => e.stopPropagation()}
+                className="mt-3 flex w-full max-w-[220px] flex-col gap-2"
+              >
+                <input
+                  type="password"
+                  placeholder="Contraseña"
+                  value={photoPin}
+                  onChange={(e) => {
+                    setPhotoPin(e.target.value);
+                    setPhotoPinError(false);
+                  }}
+                  className="rounded-xl border border-[var(--hairline)] bg-[var(--canvas)] px-3 py-1.5 text-center text-xs text-stone-900"
+                />
+                {photoPinError && (
+                  <span className="text-[10px] text-red-600">
+                    Clave incorrecta
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  className="hl-p2 cursor-pointer rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                >
+                  Desbloquear
+                </button>
+              </form>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                if (hasAnySelection) {
+                  e.preventDefault();
+                  onToggleSelect(e.shiftKey);
+                  return;
+                }
+                onOpen();
+              }}
+              className={`block w-full cursor-pointer text-left transition-transform duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900 ${
+                fillVertically ? "flex flex-1 flex-col" : ""
+              }`}
+            >
+              <ProtectedMediaLayer
+                protection={protection}
+                enforce={isVisualMedia && Boolean(protection)}
+                className={fillVertically ? "flex flex-1 flex-col" : ""}
+              >
+                <MediaFrame
+                  asset={asset}
+                  index={index}
+                  defaultBorderRadius={defaultBorderRadius}
+                  aspectClassName={aspectClass}
+                  isLcpCandidate={index === 0}
+                  showCaption={galleryShowCaptions}
+                />
+              </ProtectedMediaLayer>
+            </button>
+          )}
         </div>
 
         {/* Live slot insertion cue shown right inside the gap while dragging */}

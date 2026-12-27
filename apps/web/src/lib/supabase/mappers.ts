@@ -2,7 +2,9 @@ import {
   ALBUM_SCHEMA_VERSION,
   DEFAULT_GALLERY_CATEGORY_META,
   DEFAULT_GALLERY_LIMIT_BYTES,
+  DEFAULT_GALLERY_PROTECTION_CONFIG,
   DEFAULT_GALLERY_RETENTION_DAYS,
+  DEFAULT_GALLERY_WHITELABEL_CONFIG,
   DEFAULT_MEDIA_PRESENTATION,
   DEFAULT_TRIP_LAYOUT_CONFIG,
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
@@ -15,7 +17,10 @@ import {
   parseEscrowOrder,
   parseGallery,
   parseGalleryCategoryMeta,
+  parseGalleryProtectionConfig,
+  parseGalleryWhiteLabelConfig,
   parseGearList,
+  parseMarketingCampaigns,
   parseMarketplaceListing,
   parseMediaAsset,
   parseMediaPresentation,
@@ -75,6 +80,10 @@ export interface GalleryRow {
   share_expires_at?: string | null;
   category_meta?: Record<string, unknown> | null;
   linked_gear_ids?: unknown;
+  cover_style?: string | null;
+  protection_config?: Record<string, unknown> | null;
+  whitelabel_config?: Record<string, unknown> | null;
+  marketing_campaigns?: unknown;
   cover_url: string | null;
   layout_config?: Record<string, unknown> | null;
   created_at: string;
@@ -255,6 +264,14 @@ export function mapGalleryRow(row: GalleryRow): Gallery {
       ? parseGalleryCategoryMeta(row.category_meta)
       : DEFAULT_GALLERY_CATEGORY_META,
     linkedGearIds: safeLinkedGearIds,
+    coverStyle: row.cover_style ?? "editorial_minimal",
+    protectionConfig: row.protection_config
+      ? parseGalleryProtectionConfig(row.protection_config)
+      : DEFAULT_GALLERY_PROTECTION_CONFIG,
+    whiteLabelConfig: row.whitelabel_config
+      ? parseGalleryWhiteLabelConfig(row.whitelabel_config)
+      : DEFAULT_GALLERY_WHITELABEL_CONFIG,
+    marketingCampaigns: parseMarketingCampaigns(row.marketing_campaigns),
     coverUrl: row.cover_url,
     layoutConfig: row.layout_config
       ? parseTripLayoutConfig(row.layout_config)
