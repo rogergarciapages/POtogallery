@@ -815,18 +815,29 @@
     background-color: var(--canvas);
     color: var(--ink);
   }
-}
 
-/* Native modal <dialog> scroll containment (Modern Web Guidance) */
-dialog:modal {
-  overscroll-behavior: contain;
-}
+  /* Native modal <dialog> centering & scroll containment (beats Tailwind Preflight margin: 0,
+     while letting @layer utilities classes override width/background/overflow per modal) */
+  dialog:modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: min(94vw, 68rem);
+    max-height: 92dvh;
+    width: 100%;
+    overflow: visible;
+    overscroll-behavior: contain;
+  }
 
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background-color: rgb(12 10 9 / 0.58);
-  backdrop-filter: blur(4px);
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(12 10 9 / 0.72);
+    backdrop-filter: blur(8px);
+  }
 }
 
 /* Reduced-motion-safe reveal animation (compositor-only opacity + translate) */
