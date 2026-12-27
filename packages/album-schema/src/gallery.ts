@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { GearItemSchema } from "./gear.js";
 import { TripLayoutConfigSchema } from "./layout.js";
+import {
+  BillingCycleSchema,
+  FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  SubscriptionTierSchema,
+} from "./monetization.js";
 import { QuotaUsageSchema } from "./quotas.js";
 
 export const GalleryVisibilitySchema = z.enum(["private", "shared", "public"]);
@@ -15,6 +20,16 @@ export const UserProfileSchema = z.object({
   oauthAvatarUrl: z.string().min(1).nullable().optional(),
   oauthProvider: z.string().max(40).nullable().optional(),
   gearItems: z.array(GearItemSchema).default([]),
+  subscriptionTier: SubscriptionTierSchema.default("free"),
+  adFreeEnabled: z.boolean().default(false),
+  premiumBillingCycle: BillingCycleSchema.nullable().optional(),
+  premiumActivatedAt: z.string().datetime().nullable().optional(),
+  premiumRenewsAt: z.string().datetime().nullable().optional(),
+  accountStorageCapBytes: z
+    .number()
+    .int()
+    .positive()
+    .default(FREE_ACCOUNT_STORAGE_CAP_BYTES),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

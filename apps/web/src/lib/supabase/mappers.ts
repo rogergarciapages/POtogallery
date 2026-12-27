@@ -4,6 +4,10 @@ import {
   DEFAULT_GALLERY_RETENTION_DAYS,
   DEFAULT_MEDIA_PRESENTATION,
   DEFAULT_TRIP_LAYOUT_CONFIG,
+  FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  FREE_BANDWIDTH_LIMIT_BYTES,
+  PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
+  PREMIUM_BANDWIDTH_LIMIT_BYTES,
   QUOTA_CATEGORY_LABELS,
   parseAwsScalingResult,
   parseEscrowOrder,
@@ -13,22 +17,26 @@ import {
   parseMediaAsset,
   parseMediaPresentation,
   parseNoteContent,
+  parsePremiumSubscriptionOrder,
   parseQuotaUpgradeOrder,
   parseShippingAddress,
   parseTrip,
   parseTripLayoutConfig,
   parseUserDashboardStats,
   parseUserProfile,
+  parseUserSubscriptionState,
   resolveEffectiveAvatarUrl,
   type EscrowOrder,
   type Gallery,
   type MarketplaceListing,
   type MediaAsset,
+  type PremiumSubscriptionOrder,
   type QuotaUpgradeOrder,
   type ShippingAddress,
   type Trip,
   type UserDashboardStats,
   type UserProfile,
+  type UserSubscriptionState,
 } from "@potoalbum/album-schema";
 
 export interface ProfileRow {
@@ -40,6 +48,12 @@ export interface ProfileRow {
   oauth_avatar_url?: string | null;
   oauth_provider?: string | null;
   gear_items?: unknown;
+  subscription_tier?: string | null;
+  ad_free_enabled?: boolean | null;
+  premium_billing_cycle?: string | null;
+  premium_activated_at?: string | null;
+  premium_renews_at?: string | null;
+  account_storage_cap_bytes?: number | string | null;
   created_at: string;
   updated_at: string;
 }
@@ -140,8 +154,60 @@ export function mapProfileRow(row: ProfileRow): UserProfile {
     oauthAvatarUrl,
     oauthProvider: row.oauth_provider ?? null,
     gearItems: safeGearItems,
+    subscriptionTier: row.subscription_tier === "premium" ? "premium" : "free",
+    adFreeEnabled: Boolean(row.ad_free_enabled),
+    premiumBillingCycle:
+      row.premium_billing_cycle === "monthly" ||
+      row.premium_billing_cycle === "annual"
+        ? row.premium_billing_cycle
+        : null,
+    premiumActivatedAt: row.premium_activated_at
+      ? new Date(row.premium_activated_at).toISOString()
+      : null,
+    premiumRenewsAt: row.premium_renews_at
+      ? new Date(row.premium_renews_at).toISOString()
+      : null,
+    accountStorageCapBytes:
+      row.account_storage_cap_bytes != null
+        ? Number(row.account_storage_cap_bytes)
+        : FREE_ACCOUNT_STORAGE_CAP_BYTES,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
+  });
+}
+
+export function extractSubscriptionState(
+  row:
+    | Pick<
+        ProfileRow,
+        | "subscription_tier"
+        | "ad_free_enabled"
+        | "premium_billing_cycle"
+        | "premium_activated_at"
+        | "premium_renews_at"
+        | "account_storage_cap_bytes"
+      >
+    | null
+    | undefined,
+): UserSubscriptionState {
+  return parseUserSubscriptionState({
+    tier: row?.subscription_tier === "premium" ? "premium" : "free",
+    adFreeEnabled: Boolean(row?.ad_free_enabled),
+    billingCycle:
+      row?.premium_billing_cycle === "monthly" ||
+      row?.premium_billing_cycle === "annual"
+        ? row.premium_billing_cycle
+        : null,
+    activatedAt: row?.premium_activated_at
+      ? new Date(row.premium_activated_at).toISOString()
+      : null,
+    renewsAt: row?.premium_renews_at
+      ? new Date(row.premium_renews_at).toISOString()
+      : null,
+    accountStorageCapBytes:
+      row?.account_storage_cap_bytes != null
+        ? Number(row.account_storage_cap_bytes)
+        : FREE_ACCOUNT_STORAGE_CAP_BYTES,
   });
 }
 
@@ -434,11 +500,52 @@ export function mapQuotaUpgradeOrderRow(
   });
 }
 
+export interface PremiumSubscriptionOrderRow {
+  id: string;
+  order_code: string;
+  user_id: string;
+  billing_cycle: string;
+  amount_cents: number;
+  currency: string;
+  payment_method: string;
+  payment_status: string;
+  payment_reference: string | null;
+  crypto_amount: string | null;
+  crypto_address: string | null;
+  upgraded_trips_count: number;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export function mapPremiumSubscriptionOrderRow(
+  row: PremiumSubscriptionOrderRow,
+): PremiumSubscriptionOrder {
+  return parsePremiumSubscriptionOrder({
+    id: row.id,
+    orderCode: row.order_code,
+    userId: row.user_id,
+    billingCycle: row.billing_cycle === "annual" ? "annual" : "monthly",
+    amountCents: Number(row.amount_cents),
+    currency: "EUR",
+    paymentMethod: row.payment_method,
+    paymentStatus: row.payment_status,
+    paymentReference: row.payment_reference,
+    cryptoAmount: row.crypto_amount,
+    cryptoAddress: row.crypto_address,
+    upgradedTripsCount: Number(row.upgraded_trips_count ?? 0),
+    createdAt: new Date(row.created_at).toISOString(),
+    completedAt: row.completed_at
+      ? new Date(row.completed_at).toISOString()
+      : null,
+  });
+}
+
 export function computeUserDashboardStats(params: {
   galleries: Gallery[];
   trips: Trip[];
   memories: MediaAsset[];
   storeItemsCount?: number;
+  isPremium?: boolean;
 }): UserDashboardStats {
   const totalStoredBytes = params.memories.reduce(
     (sum, item) => sum + item.bytes,
@@ -449,8 +556,8 @@ export function computeUserDashboardStats(params: {
   ).length;
   const privateTripsCount = params.trips.length - sharedTripsCount;
   const maxRetention = params.trips.reduce(
-    (max, trip) => Math.max(max, trip.retentionDays ?? 365),
-    365,
+    (max, trip) => Math.max(max, trip.retentionDays ?? 10),
+    params.isPremium ? 365 : 10,
   );
   const totalShareViews = params.trips.reduce(
     (sum, trip) => sum + (trip.shareViews ?? 0),
@@ -458,6 +565,17 @@ export function computeUserDashboardStats(params: {
   );
   const estimatedBandwidthBytes =
     totalStoredBytes * Math.max(1, totalShareViews + 1);
+
+  const summedTripStorage = params.trips.reduce(
+    (sum, t) => sum + (t.storageLimitBytes ?? DEFAULT_GALLERY_LIMIT_BYTES),
+    0,
+  );
+  const storageLimit = params.isPremium
+    ? Math.max(PREMIUM_ACCOUNT_STORAGE_CAP_BYTES, summedTripStorage)
+    : Math.max(DEFAULT_GALLERY_LIMIT_BYTES, summedTripStorage);
+  const bandwidthLimit = params.isPremium
+    ? PREMIUM_BANDWIDTH_LIMIT_BYTES
+    : FREE_BANDWIDTH_LIMIT_BYTES;
 
   return parseUserDashboardStats({
     schemaVersion: ALBUM_SCHEMA_VERSION,
@@ -473,13 +591,7 @@ export function computeUserDashboardStats(params: {
         category: "almacenamiento",
         label: QUOTA_CATEGORY_LABELS.almacenamiento,
         used: totalStoredBytes,
-        limit: Math.max(
-          DEFAULT_GALLERY_LIMIT_BYTES,
-          params.trips.reduce(
-            (sum, t) => sum + (t.storageLimitBytes ?? DEFAULT_GALLERY_LIMIT_BYTES),
-            0,
-          ),
-        ),
+        limit: storageLimit,
         unit: "bytes",
         revenueLedgerWeight: 0.34,
       },
@@ -495,7 +607,7 @@ export function computeUserDashboardStats(params: {
         category: "ancho_de_banda",
         label: QUOTA_CATEGORY_LABELS.ancho_de_banda,
         used: estimatedBandwidthBytes,
-        limit: 5_368_709_120, // 5 GB
+        limit: bandwidthLimit,
         unit: "bytes",
         revenueLedgerWeight: 0.18,
       },

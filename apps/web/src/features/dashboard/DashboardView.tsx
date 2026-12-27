@@ -1,14 +1,18 @@
 "use client";
 
 import {
+  DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_TRIP_LAYOUT_CONFIG,
+  isUserPremiumActive,
   parseTripLayoutConfig,
+  type BillingCycle,
   type Gallery,
   type GalleryVisibility,
   type QuotaUpgradeOrder,
   type Trip,
   type TripLayoutConfig,
   type UserDashboardStats,
+  type UserSubscriptionState,
 } from "@potoalbum/album-schema";
 import {
   ArrowRight,
@@ -24,8 +28,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TripLimitsManager } from "@/features/dashboard/TripLimitsManager";
+import { AdSenseDashboardSlot } from "@/features/monetization/AdSenseDashboardSlot";
+import { PremiumDashboardCta } from "@/features/monetization/PremiumDashboardCta";
+import { PremiumUpgradeModal } from "@/features/monetization/PremiumUpgradeModal";
 import { EditorModal } from "@/features/trips/EditorModal";
 import { FullWidthTitle } from "@/features/trips/FullWidthTitle";
 import {
@@ -60,6 +67,7 @@ interface DashboardViewProps {
   stats: UserDashboardStats;
   pendingEscrow?: PendingEscrowSummary;
   recentQuotaOrders?: QuotaUpgradeOrder[];
+  initialSubscription: UserSubscriptionState;
 }
 
 function formatBytes(bytes: number): string {
@@ -99,12 +107,84 @@ export function DashboardView({
   stats,
   pendingEscrow,
   recentQuotaOrders = [],
+  initialSubscription,
 }: DashboardViewProps) {
   const router = useRouter();
   const [galleries, setGalleries] = useState<Gallery[]>(initialGalleries);
   const [trips, setTrips] = useState<TripSummaryItem[]>(initialTrips);
+  const [subscription, setSubscription] =
+    useState<UserSubscriptionState>(initialSubscription);
+  const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+  const [premiumModalCycle, setPremiumModalCycle] =
+    useState<BillingCycle>("annual");
   const [selectedGalleryId, setSelectedGalleryId] = useState<string>("all");
   const [copiedTripId, setCopiedTripId] = useState<string | null>(null);
+
+  const isPremium = isUserPremiumActive(subscription);
+
+  // Auto-confirm Stripe Checkout returns for Premium Sin Anuncios
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const premiumOrderId = params.get("premium_order");
+    const stripeSession = params.get("stripe_session");
+    if (!premiumOrderId || !stripeSession) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/premium/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: premiumOrderId,
+            stripeSessionId: stripeSession,
+          }),
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          subscription?: UserSubscriptionState;
+          upgradedTrips?: Trip[];
+        };
+        if (data.subscription) {
+          setSubscription(data.subscription);
+        }
+        if (data.upgradedTrips && data.upgradedTrips.length > 0) {
+          const tripById = new Map(data.upgradedTrips.map((t) => [t.id, t]));
+          setTrips((prev) =>
+            prev.map((item) => {
+              const updated = tripById.get(item.trip.id);
+              return updated ? { ...item, trip: updated } : item;
+            }),
+          );
+        }
+        window.history.replaceState({}, "", "/dashboard");
+        router.refresh();
+      } catch {
+        // Ignore network errors during background return check
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  const tripsNearLimitCount = useMemo(() => {
+    const nowMs = Date.now();
+    return trips.filter(({ trip, totalBytes }) => {
+      const limitBytes = trip.storageLimitBytes ?? DEFAULT_GALLERY_LIMIT_BYTES;
+      const storageRatio = limitBytes > 0 ? totalBytes / limitBytes : 0;
+      const expiresMs = trip.expiresAt
+        ? new Date(trip.expiresAt).getTime()
+        : null;
+      const daysLeft =
+        expiresMs != null
+          ? Math.ceil((expiresMs - nowMs) / (24 * 60 * 60 * 1000))
+          : (trip.retentionDays ?? 10);
+      return storageRatio >= 0.7 || daysLeft <= 3;
+    }).length;
+  }, [trips]);
 
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [editingGalleryTab, setEditingGalleryTab] =
@@ -432,6 +512,18 @@ export function DashboardView({
           </section>
         )}
 
+      {/* Premium Sin Anuncios CTA (Free) or calm active status bar (Premium) */}
+      <PremiumDashboardCta
+        subscription={subscription}
+        tripsNearLimitCount={tripsNearLimitCount}
+        tripsCount={trips.length}
+        onOpenUpgrade={(cycle) => {
+          setPremiumModalCycle(cycle ?? "annual");
+          setPremiumModalOpen(true);
+        }}
+        onOpenManage={() => setPremiumModalOpen(true)}
+      />
+
       {/* Core KPI Stats */}
       <section
         aria-label="Estadísticas generales"
@@ -471,6 +563,15 @@ export function DashboardView({
           </p>
         </div>
       </section>
+
+      {/* Dedicated Google AdSense zone (unmounted completely when Premium Sin Anuncios is active) */}
+      <AdSenseDashboardSlot
+        isPremium={isPremium}
+        onUpgradeClick={() => {
+          setPremiumModalCycle("annual");
+          setPremiumModalOpen(true);
+        }}
+      />
 
       {/* Independent 6 Quotas */}
       <section aria-labelledby="quotas-stats-heading" className="mt-10">
@@ -972,6 +1073,27 @@ export function DashboardView({
           />
         )}
       </EditorModal>
+      {/* Premium Sin Anuncios Native <dialog> Upgrade & Management Modal */}
+      <PremiumUpgradeModal
+        open={premiumModalOpen}
+        onClose={() => setPremiumModalOpen(false)}
+        subscription={subscription}
+        initialCycle={premiumModalCycle}
+        tripsCount={trips.length}
+        onSubscriptionChanged={({ subscription: nextSub, upgradedTrips }) => {
+          setSubscription(nextSub);
+          if (upgradedTrips && upgradedTrips.length > 0) {
+            const byId = new Map(upgradedTrips.map((t) => [t.id, t]));
+            setTrips((prev) =>
+              prev.map((item) => {
+                const updated = byId.get(item.trip.id);
+                return updated ? { ...item, trip: updated } : item;
+              }),
+            );
+          }
+          router.refresh();
+        }}
+      />
     </main>
   );
 }

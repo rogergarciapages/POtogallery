@@ -1,4 +1,4 @@
-import { Plus, User } from "lucide-react";
+import { Crown, Plus, User } from "lucide-react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -6,12 +6,14 @@ interface SiteHeaderProps {
   isAuthenticated: boolean;
   userLabel?: string;
   avatarUrl?: string | null;
+  isPremium?: boolean;
 }
 
 export function SiteHeader({
   isAuthenticated,
   userLabel,
   avatarUrl,
+  isPremium = false,
 }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--hairline)]/80 bg-[var(--canvas)]/90 backdrop-blur-md">
@@ -66,6 +68,15 @@ export function SiteHeader({
                 <span className="hidden max-w-[120px] truncate md:inline">
                   {userLabel ?? "Cuenta"}
                 </span>
+                {isPremium && (
+                  <span
+                    title="POtoalbum Premium · Sin anuncios"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-900"
+                  >
+                    <Crown className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>PRO</span>
+                  </span>
+                )}
               </Link>
               <ThemeToggle />
               <Link

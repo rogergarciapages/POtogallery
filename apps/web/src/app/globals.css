@@ -223,6 +223,18 @@
   }
 }
 
+/* Native modal <dialog> scroll containment (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(12 10 9 / 0.58);
+  backdrop-filter: blur(4px);
+}
+
 /* Mandatory scroll containment for native modal <dialog> */
 dialog:modal {
   overscroll-behavior: contain;

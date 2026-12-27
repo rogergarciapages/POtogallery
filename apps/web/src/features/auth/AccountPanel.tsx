@@ -1,20 +1,24 @@
 "use client";
 
 import {
+  isUserPremiumActive,
   resolveEffectiveAvatarUrl,
   type EscrowOrder,
   type ShippingAddress,
   type UserProfile,
+  type UserSubscriptionState,
 } from "@potoalbum/album-schema";
 import {
   Camera,
   Check,
+  Crown,
   ImagePlus,
   Loader2,
   LogOut,
   MapPin,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Trash2,
   User,
 } from "lucide-react";
@@ -30,6 +34,7 @@ import { ThemePreferenceControl } from "@/components/ThemeToggle";
 import { EscrowOrdersSection } from "@/features/market/EscrowOrdersSection";
 import { GearKitMarketplaceManager } from "@/features/market/GearKitMarketplaceManager";
 import { ShippingAddressesSection } from "@/features/market/ShippingAddressesSection";
+import { PremiumUpgradeModal } from "@/features/monetization/PremiumUpgradeModal";
 import {
   formatProviderName,
   type DetectedOAuthAvatar,
@@ -85,6 +90,17 @@ export function AccountPanel({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [subscription, setSubscription] = useState<UserSubscriptionState>({
+    tier: initialProfile.subscriptionTier,
+    adFreeEnabled: initialProfile.adFreeEnabled,
+    billingCycle: initialProfile.premiumBillingCycle ?? null,
+    activatedAt: initialProfile.premiumActivatedAt ?? null,
+    renewsAt: initialProfile.premiumRenewsAt ?? null,
+    accountStorageCapBytes: initialProfile.accountStorageCapBytes,
+  });
+  const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+  const isPremium = isUserPremiumActive(subscription);
 
   const effectiveAvatarUrl = resolveEffectiveAvatarUrl({
     customAvatarUrl,
@@ -667,6 +683,68 @@ export function AccountPanel({
           <ThemePreferenceControl />
         </div>
       </section>
+
+      {/* SECTION 2C: Premium Sin Anuncios Subscription */}
+      <section
+        aria-labelledby="premium-account-heading"
+        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <div className="flex items-center gap-2">
+              <h2
+                id="premium-account-heading"
+                className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+              >
+                Plan Premium · Sin anuncios
+              </h2>
+              {isPremium ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  <Crown className="h-3 w-3" aria-hidden="true" />
+                  <span>Activo</span>
+                </span>
+              ) : (
+                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                  Plan Free
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+              {isPremium
+                ? "Google AdSense está desactivado en tu cuenta. Disfrutas de 5 GB por viaje, 50 GB globales en AWS S3 eu-west-1, 365 días de retención y 50 GB de ancho de banda."
+                : "Elimina la zona de anuncios Google AdSense del dashboard y multiplica tus límites de 5 MB / 10 días a 5 GB por viaje, 50 GB globales en AWS S3 y 365 días de retención desde €4,08/mes (anual)."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPremiumModalOpen(true)}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
+              isPremium
+                ? "border border-[var(--hairline)] bg-stone-50 text-stone-800 hover:bg-stone-100"
+                : "bg-stone-900 text-stone-50 hover:bg-stone-800"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {isPremium
+                ? "Gestionar o desactivar Premium"
+                : "Activar Premium Sin Anuncios"}
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <PremiumUpgradeModal
+        open={premiumModalOpen}
+        onClose={() => setPremiumModalOpen(false)}
+        subscription={subscription}
+        tripsCount={0}
+        onSubscriptionChanged={({ subscription: nextSub }) => {
+          setSubscription(nextSub);
+          router.refresh();
+        }}
+      />
         </>
       )}
 

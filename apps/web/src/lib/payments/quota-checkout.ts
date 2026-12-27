@@ -77,6 +77,68 @@ export async function createStripeQuotaSession(params: {
   };
 }
 
+export async function createStripePremiumSession(params: {
+  orderId: string;
+  orderCode: string;
+  billingCycle: "monthly" | "annual";
+  amountCents: number;
+  origin: string;
+}): Promise<StripeSessionOutput> {
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+
+  if (!secretKey) {
+    return {
+      sessionId: `cs_test_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`,
+      checkoutUrl: null,
+      isLiveStripe: false,
+    };
+  }
+
+  const cycleLabel =
+    params.billingCycle === "annual"
+      ? "Plan Anual (ahorro 17%)"
+      : "Plan Mensual";
+
+  const body = new URLSearchParams({
+    mode: "payment",
+    success_url: `${params.origin}/dashboard?premium_order=${params.orderId}&stripe_session={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/dashboard?premium_cancelled=${params.orderId}`,
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": String(params.amountCents),
+    "line_items[0][price_data][product_data][name]": `POtoalbum Premium Sin Anuncios · ${cycleLabel}`,
+    "line_items[0][price_data][product_data][description]":
+      "0 anuncios en el dashboard, 5 GB por viaje (50 GB globales AWS S3 eu-west-1) y 365 días de retención.",
+    "line_items[0][quantity]": "1",
+    "metadata[order_id]": params.orderId,
+    "metadata[order_code]": params.orderCode,
+    "metadata[billing_cycle]": params.billingCycle,
+  });
+
+  const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: body.toString(),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Stripe Checkout error (${response.status})`);
+  }
+
+  const session = (await response.json()) as {
+    id: string;
+    url?: string | null;
+  };
+
+  return {
+    sessionId: session.id,
+    checkoutUrl: session.url ?? null,
+    isLiveStripe: true,
+  };
+}
+
 export async function verifyStripeSessionPaid(
   sessionId: string,
 ): Promise<boolean> {

@@ -1,13 +1,22 @@
 # Dependencies
-node_modules
-.pnpm-store
+node_modules/
+**/node_modules/
+.pnpm-store/
+**/.pnpm-store/
 
-# Build outputs
-.next
-out
-dist
-dist-test
-build
+# Build & cache outputs
+.next/
+**/.next/
+out/
+**/out/
+dist/
+**/dist/
+dist-test/
+**/dist-test/
+build/
+.turbo/
+.vercel/
+supabase/.temp/
 *.tsbuildinfo
 
 # Env & secrets

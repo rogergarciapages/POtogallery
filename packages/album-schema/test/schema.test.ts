@@ -4,9 +4,15 @@ import {
   ALBUM_SCHEMA_VERSION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
+  FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
+  PREMIUM_TRIP_LIMIT_BYTES,
+  PREMIUM_TRIP_RETENTION_DAYS,
   QUOTA_CATEGORY_LABELS,
+  calculatePremiumPlanQuote,
   calculateQuotaUpgradeQuote,
   computeEscrowBreakdown,
+  isUserPremiumActive,
   parseAlbum,
   parseAwsScalingResult,
   parseEscrowOrder,
@@ -15,6 +21,8 @@ import {
   parseMarketplaceListing,
   parseMediaAsset,
   parseMediaPresentation,
+  parsePremiumCheckoutRequest,
+  parsePremiumSubscriptionOrder,
   parseQuotaUpgradeOrder,
   parseShippingAddress,
   parseStorageLocation,
@@ -24,6 +32,7 @@ import {
   parseUserDashboardStats,
   parseUserProfile,
   resolveEffectiveAvatarUrl,
+  resolveTripDefaultLimits,
   serializeAlbum,
   serializeTransparencyAggregate,
   serializeTrip,
@@ -654,4 +663,90 @@ test("Per-gallery 5MB/10-day quota scaling quote, AWS scaling result, and Stripe
 
   assert.equal(upgradeOrder.paymentMethod, "bitcoin");
   assert.equal(upgradeOrder.awsScalingResult?.storageClass, "STANDARD_IA");
+});
+
+test("Premium Sin Anuncios pricing, AWS storage counterpart, and subscription order validate cleanly", () => {
+  const monthly = calculatePremiumPlanQuote("monthly");
+  const annual = calculatePremiumPlanQuote("annual");
+
+  assert.equal(monthly.amountCents, 490);
+  assert.equal(annual.amountCents, 4900);
+  assert.ok(annual.annualSavingsPercent >= 16);
+  assert.equal(monthly.includedStorageGb, 50);
+  assert.equal(monthly.perTripStorageGb, 5);
+  assert.equal(monthly.perTripRetentionDays, 365);
+  assert.ok(monthly.estimatedAwsInfraMonthlyCents > 100);
+  assert.ok(Number(monthly.btcAmount) > 0);
+  assert.ok(Number(annual.ethAmount) > 0);
+
+  const freeDefaults = resolveTripDefaultLimits(false);
+  const premiumDefaults = resolveTripDefaultLimits(true);
+  assert.equal(freeDefaults.storageLimitBytes, DEFAULT_GALLERY_LIMIT_BYTES);
+  assert.equal(freeDefaults.retentionDays, DEFAULT_GALLERY_RETENTION_DAYS);
+  assert.equal(premiumDefaults.storageLimitBytes, PREMIUM_TRIP_LIMIT_BYTES);
+  assert.equal(premiumDefaults.retentionDays, PREMIUM_TRIP_RETENTION_DAYS);
+  assert.equal(premiumDefaults.awsStorageClass, "STANDARD_IA");
+
+  assert.equal(
+    isUserPremiumActive({ tier: "free", adFreeEnabled: false }),
+    false,
+  );
+  assert.equal(
+    isUserPremiumActive({ tier: "premium", adFreeEnabled: true }),
+    true,
+  );
+
+  const checkoutReq = parsePremiumCheckoutRequest({
+    billingCycle: "annual",
+    paymentMethod: "stripe",
+  });
+  assert.equal(checkoutReq.billingCycle, "annual");
+
+  const premiumOrder = parsePremiumSubscriptionOrder({
+    id: "pm-1",
+    orderCode: "PM-2026-8841",
+    userId: "user-1",
+    billingCycle: "monthly",
+    amountCents: 490,
+    currency: "EUR",
+    paymentMethod: "stripe",
+    paymentStatus: "paid",
+    paymentReference: "cs_test_123456",
+    upgradedTripsCount: 3,
+    createdAt: nowIso,
+    completedAt: nowIso,
+  });
+  assert.equal(premiumOrder.upgradedTripsCount, 3);
+
+  const profile = parseUserProfile({
+    id: "user-premium-1",
+    displayName: "Ana",
+    subscriptionTier: "premium",
+    adFreeEnabled: true,
+    premiumBillingCycle: "annual",
+    premiumActivatedAt: nowIso,
+    premiumRenewsAt: "2027-12-26T18:00:00.000Z",
+    accountStorageCapBytes: PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(profile.subscriptionTier, "premium");
+  assert.equal(profile.adFreeEnabled, true);
+  assert.equal(
+    profile.accountStorageCapBytes,
+    PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
+  );
+
+  const freeProfile = parseUserProfile({
+    id: "user-free-1",
+    displayName: "Luis",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(freeProfile.subscriptionTier, "free");
+  assert.equal(freeProfile.adFreeEnabled, false);
+  assert.equal(
+    freeProfile.accountStorageCapBytes,
+    FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  );
 });

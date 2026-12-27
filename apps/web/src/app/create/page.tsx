@@ -1,8 +1,14 @@
+import { isUserPremiumActive } from "@potoalbum/album-schema";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CreateGalleryOrTripForm } from "@/features/trips/CreateGalleryOrTripForm";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
-import { mapGalleryRow, type GalleryRow } from "@/lib/supabase/mappers";
+import {
+  extractSubscriptionState,
+  mapGalleryRow,
+  type GalleryRow,
+  type ProfileRow,
+} from "@/lib/supabase/mappers";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +35,9 @@ export default async function CreatePage({
   const [profileRes, galleriesRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, avatar_url, custom_avatar_url, oauth_avatar_url")
+      .select(
+        "display_name, avatar_url, custom_avatar_url, oauth_avatar_url, subscription_tier, ad_free_enabled",
+      )
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -56,18 +64,24 @@ export default async function CreatePage({
     user,
   });
 
+  const isPremium = isUserPremiumActive(
+    extractSubscriptionState(profileRes.data as Partial<ProfileRow> | null),
+  );
+
   return (
     <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
       <SiteHeader
         isAuthenticated={true}
         userLabel={displayName}
         avatarUrl={avatarUrl}
+        isPremium={isPremium}
       />
       <CreateGalleryOrTripForm
         userId={user.id}
         authorLabel={displayName}
         initialGalleries={galleries}
         preselectedGalleryId={params.galleryId}
+        isPremium={isPremium}
       />
     </div>
   );

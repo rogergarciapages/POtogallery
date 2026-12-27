@@ -1,4 +1,7 @@
-import { resolveEffectiveAvatarUrl } from "@potoalbum/album-schema";
+import {
+  isUserPremiumActive,
+  resolveEffectiveAvatarUrl,
+} from "@potoalbum/album-schema";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AccountPanel } from "@/features/auth/AccountPanel";
@@ -131,12 +134,18 @@ export default async function AccountPage({
     mapEscrowOrderRow,
   );
 
+  const isPremium = isUserPremiumActive({
+    tier: profile.subscriptionTier,
+    adFreeEnabled: profile.adFreeEnabled,
+  });
+
   return (
     <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
       <SiteHeader
         isAuthenticated={true}
         userLabel={profile.displayName || user.email}
         avatarUrl={profile.avatarUrl}
+        isPremium={isPremium}
       />
       <AccountPanel
         email={user.email ?? ""}

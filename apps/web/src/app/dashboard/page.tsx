@@ -1,14 +1,17 @@
+import { isUserPremiumActive } from "@potoalbum/album-schema";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DashboardView } from "@/features/dashboard/DashboardView";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   computeUserDashboardStats,
+  extractSubscriptionState,
   mapGalleryRow,
   mapMemoryRow,
   mapQuotaUpgradeOrderRow,
   mapTripRow,
   type GalleryRow,
+  type ProfileRow,
   type QuotaUpgradeOrderRow,
   type TripMemoryRow,
   type TripRow,
@@ -43,7 +46,9 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, avatar_url, custom_avatar_url, oauth_avatar_url")
+      .select(
+        "display_name, avatar_url, custom_avatar_url, oauth_avatar_url, subscription_tier, ad_free_enabled, premium_billing_cycle, premium_activated_at, premium_renews_at, account_storage_cap_bytes",
+      )
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -105,11 +110,17 @@ export default async function DashboardPage() {
     mapMemoryRow,
   );
 
+  const subscription = extractSubscriptionState(
+    profileRes.data as Partial<ProfileRow> | null,
+  );
+  const isPremium = isUserPremiumActive(subscription);
+
   const stats = computeUserDashboardStats({
     galleries,
     trips,
     memories,
     storeItemsCount: (storeListingsRes.data ?? []).length,
+    isPremium,
   });
 
   const memoriesByTrip = new Map<
@@ -160,6 +171,7 @@ export default async function DashboardPage() {
         isAuthenticated={true}
         userLabel={displayName}
         avatarUrl={avatarUrl}
+        isPremium={isPremium}
       />
       <DashboardView
         userId={user.id}
@@ -169,6 +181,7 @@ export default async function DashboardPage() {
         stats={stats}
         pendingEscrow={pendingEscrow}
         recentQuotaOrders={recentQuotaOrders}
+        initialSubscription={subscription}
       />
     </div>
   );

@@ -1,8 +1,7 @@
 "use client";
 
 import {
-  DEFAULT_GALLERY_LIMIT_BYTES,
-  DEFAULT_GALLERY_RETENTION_DAYS,
+  resolveTripDefaultLimits,
   type Gallery,
   type GalleryVisibility,
 } from "@potoalbum/album-schema";
@@ -18,6 +17,7 @@ interface CreateGalleryOrTripFormProps {
   authorLabel: string;
   initialGalleries: Gallery[];
   preselectedGalleryId?: string;
+  isPremium?: boolean;
 }
 
 const VISIBILITY_OPTIONS: Array<{
@@ -51,6 +51,7 @@ export function CreateGalleryOrTripForm({
   authorLabel,
   initialGalleries,
   preselectedGalleryId,
+  isPremium = false,
 }: CreateGalleryOrTripFormProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"trip" | "gallery">("trip");
@@ -142,8 +143,9 @@ export function CreateGalleryOrTripForm({
       const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
 
       const parentGallery = galleries.find((g) => g.id === selectedGalleryId);
+      const tripDefaults = resolveTripDefaultLimits(isPremium);
       const expiresAtIso = new Date(
-        Date.now() + DEFAULT_GALLERY_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+        Date.now() + tripDefaults.retentionDays * 24 * 60 * 60 * 1000,
       ).toISOString();
 
       const { data, error } = await supabase
@@ -159,10 +161,10 @@ export function CreateGalleryOrTripForm({
           end_date: endDate || null,
           visibility: tripVisibility,
           author_label: authorLabel,
-          storage_limit_bytes: DEFAULT_GALLERY_LIMIT_BYTES,
-          retention_days: DEFAULT_GALLERY_RETENTION_DAYS,
+          storage_limit_bytes: tripDefaults.storageLimitBytes,
+          retention_days: tripDefaults.retentionDays,
           expires_at: expiresAtIso,
-          aws_storage_class: "STANDARD",
+          aws_storage_class: tripDefaults.awsStorageClass,
           inherit_gallery_style: Boolean(parentGallery),
           ...(parentGallery?.layoutConfig
             ? { layout_config: parentGallery.layoutConfig }
@@ -199,6 +201,11 @@ export function CreateGalleryOrTripForm({
       <p className="mt-2 text-sm text-stone-600">
         Crea una galería para agrupar colecciones o abre directamente un viaje
         listo para subir fotos y compartir.
+      </p>
+      <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 text-xs text-stone-600">
+        {isPremium
+          ? "Plan Premium activo: cada viaje nuevo incluye 5 GB y 365 días en AWS S3."
+          : "Plan Free: cada viaje nuevo incluye 5 MB y 10 días (ampliable o 5 GB/viaje con Premium)."}
       </p>
 
       {/* Switcher */}
