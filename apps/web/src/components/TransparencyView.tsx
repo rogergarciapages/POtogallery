@@ -1,9 +1,8 @@
 import type { TransparencyAggregate } from "@potoalbum/album-schema";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 
 interface TransparencyViewProps {
   aggregate: TransparencyAggregate;
+  isLiveData?: boolean;
 }
 
 function formatBytes(bytes: number): string {
@@ -20,29 +19,18 @@ function formatQuotaValue(value: number, unit: string): string {
   return `${value} uds.`;
 }
 
-export function TransparencyView({ aggregate }: TransparencyViewProps) {
+export function TransparencyView({
+  aggregate,
+  isLiveData = false,
+}: TransparencyViewProps) {
   return (
-    <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
-      <header className="border-b border-[var(--hairline)] bg-[var(--canvas)]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm text-stone-600 transition-colors hover:text-stone-900"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Volver al álbum</span>
-          </Link>
-          <span className="font-[family-name:var(--font-serif)] text-xl text-stone-900">
-            POtoalbum
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-8 sm:pt-14">
-        <section className="max-w-2xl">
-          <p className="text-xs uppercase tracking-[0.18em] text-stone-500">
-            Datos agregados y anónimos · Periodo {aggregate.period}
-          </p>
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-8 sm:pt-14">
+      <section className="max-w-2xl">
+        <p className="text-xs uppercase tracking-[0.18em] text-stone-500">
+          {isLiveData
+            ? `Datos agregados reales y anónimos · Periodo ${aggregate.period}`
+            : `Datos agregados de referencia · Periodo ${aggregate.period}`}
+        </p>
           <h1 className="mt-2 font-[family-name:var(--font-serif)] text-4xl text-stone-900 sm:text-5xl">
             Transparencia y trazabilidad
           </h1>
@@ -164,11 +152,10 @@ export function TransparencyView({ aggregate }: TransparencyViewProps) {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
-    </div>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   );
 }

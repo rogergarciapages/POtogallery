@@ -1,14 +1,210 @@
 @import "tailwindcss";
 
 :root {
-  --canvas: #faf9f6;
-  --surface: #ffffff;
-  --ink: #1c1917;
-  --muted: #78716c;
-  --hairline: #e7e5e0;
-  --accent: #292524;
+  color-scheme: light dark;
+
+  /* Raw light & dark semantic palette values */
+  --canvas-light: #faf9f6;
+  --canvas-dark: #121110;
+  --surface-light: #ffffff;
+  --surface-dark: #1b1918;
+  --ink-light: #1c1917;
+  --ink-dark: #f5f5f4;
+  --muted-light: #78716c;
+  --muted-dark: #a8a29e;
+  --hairline-light: #e7e5e0;
+  --hairline-dark: #2e2b28;
+  --accent-light: #292524;
+  --accent-dark: #f5f5f4;
+  --scrollbar-track-light: #f0eee9;
+  --scrollbar-track-dark: #181615;
+  --scrollbar-thumb-light: #a8a29e;
+  --scrollbar-thumb-dark: #57534e;
+
+  /* Default tokens (light fallback for browsers without light-dark()) */
+  --canvas: var(--canvas-light);
+  --surface: var(--surface-light);
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --hairline: var(--hairline-light);
+  --accent: var(--accent-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --canvas: var(--canvas-dark);
+    --surface: var(--surface-dark);
+    --ink: var(--ink-dark);
+    --muted: var(--muted-dark);
+    --hairline: var(--hairline-dark);
+    --accent: var(--accent-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --muted: light-dark(var(--muted-light), var(--muted-dark));
+    --hairline: light-dark(var(--hairline-light), var(--hairline-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  /* Reflect manual override from <meta name="color-scheme"> back into CSS cascade */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-note-bodoni: "Bodoni Moda", "Bodoni MT", Didot, Georgia, serif;
+  --font-note-helvetica: "Helvetica Neue", Helvetica, "Inter", Arial, sans-serif;
+  --font-note-bebas: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  --font-note-garamond: "Cormorant Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+  --font-note-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * Adaptive dark-mode surface & ink ramp for Tailwind utility classes across app chrome,
+ * forms, cards, modals, and status badges. Triggers when OS is dark (unless pinned to light)
+ * OR when user explicitly pins dark mode.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --color-white: #1b1918;
+    --color-stone-50: #22201e;
+    --color-stone-100: #292624;
+    --color-stone-200: #383330;
+    --color-stone-300: #4c4642;
+    --color-stone-400: #878079;
+    --color-stone-500: #a8a29e;
+    --color-stone-600: #c7c2bc;
+    --color-stone-700: #d6d3d1;
+    --color-stone-800: #e7e5e4;
+    --color-stone-900: #f5f5f4;
+    --color-stone-950: #fafaf9;
+
+    --color-emerald-50: #0d261f;
+    --color-emerald-100: #11342a;
+    --color-emerald-200: #1a4f40;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-emerald-900: #d1fae5;
+
+    --color-amber-50: #2a1f0d;
+    --color-amber-100: #3b2a11;
+    --color-amber-200: #5c4218;
+    --color-amber-300: #78561e;
+    --color-amber-800: #fde68a;
+    --color-amber-900: #fef3c7;
+
+    --color-red-50: #2b1315;
+    --color-red-200: #5c2227;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+
+    --color-indigo-50: #181c36;
+    --color-indigo-100: #22284d;
+    --color-indigo-200: #343d75;
+    --color-indigo-600: #818cf8;
+    --color-indigo-900: #e0e7ff;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --color-white: #1b1918;
+  --color-stone-50: #22201e;
+  --color-stone-100: #292624;
+  --color-stone-200: #383330;
+  --color-stone-300: #4c4642;
+  --color-stone-400: #878079;
+  --color-stone-500: #a8a29e;
+  --color-stone-600: #c7c2bc;
+  --color-stone-700: #d6d3d1;
+  --color-stone-800: #e7e5e4;
+  --color-stone-900: #f5f5f4;
+  --color-stone-950: #fafaf9;
+
+  --color-emerald-50: #0d261f;
+  --color-emerald-100: #11342a;
+  --color-emerald-200: #1a4f40;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+
+  --color-amber-50: #2a1f0d;
+  --color-amber-100: #3b2a11;
+  --color-amber-200: #5c4218;
+  --color-amber-300: #78561e;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-red-50: #2b1315;
+  --color-red-200: #5c2227;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-indigo-50: #181c36;
+  --color-indigo-100: #22284d;
+  --color-indigo-200: #343d75;
+  --color-indigo-600: #818cf8;
+  --color-indigo-900: #e0e7ff;
+}
+
+/*
+ * Component-specific theme isolation for photographer-authored palettes,
+ * retro photo frames, typographic notes, and styled gallery cards so they always
+ * render with exact author-chosen colors regardless of global light/dark mode.
+ */
+[data-preserve-palette="true"] {
+  --color-white: #ffffff;
+  --color-stone-50: #fafaf9;
+  --color-stone-100: #f5f5f4;
+  --color-stone-200: #e7e5e4;
+  --color-stone-300: #d6d3d1;
+  --color-stone-400: #a8a29e;
+  --color-stone-500: #78716c;
+  --color-stone-600: #57534e;
+  --color-stone-700: #44403c;
+  --color-stone-800: #292524;
+  --color-stone-900: #1c1917;
+  --color-stone-950: #0c0a09;
+}
+
+/* Theme toggle icon visibility driven purely by CSS color-scheme state (zero flicker) */
+.theme-icon-to-dark {
+  display: inline-flex;
+}
+.theme-icon-to-light {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-dark {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-light {
+    display: inline-flex;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-dark {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-light {
+  display: inline-flex;
 }
 
 @layer base {
@@ -43,6 +239,6 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(24, 21, 19, 0.72);
+  background: rgba(12, 10, 9, 0.78);
   backdrop-filter: blur(10px);
 }

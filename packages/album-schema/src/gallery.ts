@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { GearItemSchema } from "./gear.js";
+import { TripLayoutConfigSchema } from "./layout.js";
+import { QuotaUsageSchema } from "./quotas.js";
+
+export const GalleryVisibilitySchema = z.enum(["private", "shared", "public"]);
+export type GalleryVisibility = z.infer<typeof GalleryVisibilitySchema>;
+
+export const UserProfileSchema = z.object({
+  id: z.string().min(1),
+  displayName: z.string().max(120),
+  username: z.string().min(3).max(40).nullable().optional(),
+  avatarUrl: z.string().min(1).nullable().optional(),
+  customAvatarUrl: z.string().min(1).nullable().optional(),
+  oauthAvatarUrl: z.string().min(1).nullable().optional(),
+  oauthProvider: z.string().max(40).nullable().optional(),
+  gearItems: z.array(GearItemSchema).default([]),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+export const GallerySchema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  id: z.string().min(1),
+  ownerId: z.string().min(1),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
+  title: z.string().min(1).max(120),
+  description: z.string().max(320).nullable().optional(),
+  visibility: GalleryVisibilitySchema.default("private"),
+  coverUrl: z.string().min(1).nullable().optional(),
+  layoutConfig: TripLayoutConfigSchema.optional(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type Gallery = z.infer<typeof GallerySchema>;
+
+export const UserDashboardStatsSchema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  generatedAt: z.string().datetime(),
+  galleriesCount: z.number().int().nonnegative(),
+  tripsCount: z.number().int().nonnegative(),
+  memoriesCount: z.number().int().nonnegative(),
+  sharedTripsCount: z.number().int().nonnegative(),
+  privateTripsCount: z.number().int().nonnegative(),
+  totalStoredBytes: z.number().int().nonnegative(),
+  quotas: z.array(QuotaUsageSchema).length(6),
+});
+export type UserDashboardStats = z.infer<typeof UserDashboardStatsSchema>;

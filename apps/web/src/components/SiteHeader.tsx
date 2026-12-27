@@ -1,0 +1,118 @@
+import { Plus, User } from "lucide-react";
+import Link from "next/link";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
+interface SiteHeaderProps {
+  isAuthenticated: boolean;
+  userLabel?: string;
+  avatarUrl?: string | null;
+}
+
+export function SiteHeader({
+  isAuthenticated,
+  userLabel,
+  avatarUrl,
+}: SiteHeaderProps) {
+  return (
+    <header className="sticky top-0 z-20 border-b border-[var(--hairline)]/80 bg-[var(--canvas)]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
+        <Link
+          href={isAuthenticated ? "/dashboard" : "/"}
+          className="font-[family-name:var(--font-serif)] text-2xl tracking-tight text-stone-900"
+        >
+          POtoalbum
+        </Link>
+
+        <nav
+          aria-label="Navegación principal"
+          className="flex items-center gap-3 sm:gap-5"
+        >
+          {isAuthenticated ? (
+            <>
+              <Link
+                href="/dashboard"
+                className="text-sm text-stone-600 transition-colors hover:text-stone-900"
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/market"
+                className="text-sm text-stone-600 transition-colors hover:text-stone-900"
+              >
+                Mercado
+              </Link>
+              <Link
+                href="/transparency"
+                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 md:inline"
+              >
+                Transparencia
+              </Link>
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-2 text-sm text-stone-600 transition-colors hover:text-stone-900"
+                title={userLabel ?? "Cuenta"}
+              >
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={userLabel ?? "Foto de perfil"}
+                    width={28}
+                    height={28}
+                    className="h-7 w-7 rounded-full border border-stone-200 object-cover"
+                  />
+                ) : (
+                  <User className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden max-w-[120px] truncate md:inline">
+                  {userLabel ?? "Cuenta"}
+                </span>
+              </Link>
+              <ThemeToggle />
+              <Link
+                href="/create"
+                className="inline-flex items-center gap-1.5 rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Nuevo viaje</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/demo"
+                className="text-sm text-stone-500 transition-colors hover:text-stone-900"
+              >
+                Demo
+              </Link>
+              <Link
+                href="/market"
+                className="text-sm text-stone-500 transition-colors hover:text-stone-900"
+              >
+                Mercado
+              </Link>
+              <Link
+                href="/transparency"
+                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Transparencia
+              </Link>
+              <ThemeToggle />
+              <Link
+                href="/login"
+                className="text-sm font-medium text-stone-700 transition-colors hover:text-stone-900"
+              >
+                Entrar
+              </Link>
+              <Link
+                href="/login?mode=signup"
+                className="inline-flex items-center rounded-full bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 transition-colors hover:bg-stone-800"
+              >
+                Empezar
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

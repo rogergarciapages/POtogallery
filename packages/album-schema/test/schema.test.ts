@@ -2,11 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ALBUM_SCHEMA_VERSION,
+  DEFAULT_GALLERY_LIMIT_BYTES,
+  DEFAULT_GALLERY_RETENTION_DAYS,
   QUOTA_CATEGORY_LABELS,
+  calculateQuotaUpgradeQuote,
+  computeEscrowBreakdown,
   parseAlbum,
+  parseAwsScalingResult,
+  parseEscrowOrder,
+  parseGallery,
+  parseGearList,
+  parseMarketplaceListing,
+  parseMediaAsset,
+  parseMediaPresentation,
+  parseQuotaUpgradeOrder,
+  parseShippingAddress,
   parseStorageLocation,
   parseTransparencyAggregate,
   parseTrip,
+  parseTripLayoutConfig,
+  parseUserDashboardStats,
+  parseUserProfile,
+  resolveEffectiveAvatarUrl,
   serializeAlbum,
   serializeTransparencyAggregate,
   serializeTrip,
@@ -188,4 +205,453 @@ test("TransparencyAggregate enforces anonymousOnly and all 6 independent quotas"
   assert.throws(() =>
     parseTransparencyAggregate({ ...aggregate, anonymousOnly: false }),
   );
+});
+
+test("Gallery and UserDashboardStats validate cleanly for RAMA-01", () => {
+  const gallery = parseGallery({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    id: "gal-otono-2026",
+    ownerId: "user-001",
+    slug: "otono-2026",
+    title: "Escapadas de otoño",
+    description: "Colección privada de viajes cortos.",
+    visibility: "private",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  assert.equal(gallery.visibility, "private");
+
+  const stats = parseUserDashboardStats({
+    schemaVersion: ALBUM_SCHEMA_VERSION,
+    generatedAt: nowIso,
+    galleriesCount: 1,
+    tripsCount: 2,
+    memoriesCount: 12,
+    sharedTripsCount: 1,
+    privateTripsCount: 1,
+    totalStoredBytes: 8_400_000,
+    quotas: [
+      { category: "almacenamiento", label: QUOTA_CATEGORY_LABELS.almacenamiento, used: 8_400_000, limit: 1_073_741_824, unit: "bytes", revenueLedgerWeight: 0.34 },
+      { category: "retencion", label: QUOTA_CATEGORY_LABELS.retencion, used: 365, limit: 3650, unit: "days", revenueLedgerWeight: 0.16 },
+      { category: "ancho_de_banda", label: QUOTA_CATEGORY_LABELS.ancho_de_banda, used: 12_000_000, limit: 5_368_709_120, unit: "bytes", revenueLedgerWeight: 0.18 },
+      { category: "compartir_tv", label: QUOTA_CATEGORY_LABELS.compartir_tv, used: 1, limit: 25, unit: "shares", revenueLedgerWeight: 0.12 },
+      { category: "tienda", label: QUOTA_CATEGORY_LABELS.tienda, used: 0, limit: 50, unit: "items", revenueLedgerWeight: 0.1 },
+      { category: "git_pro", label: QUOTA_CATEGORY_LABELS.git_pro, used: 0, limit: 100, unit: "commits", revenueLedgerWeight: 0.1 },
+    ],
+  });
+
+  assert.equal(stats.quotas.length, 6);
+  assert.equal(stats.sharedTripsCount, 1);
+});
+
+test("TripLayoutConfig, MediaPresentation retro frames, EXIF stamp, and video assets validate cleanly", () => {
+  const layout = parseTripLayoutConfig({
+    mode: "bento",
+    gap: "airy",
+    defaultBorderRadius: "subtle",
+  });
+  assert.equal(layout.mode, "bento");
+
+  const presentation = parseMediaPresentation({
+    fullWidth: true,
+    bentoSpan: "featured",
+    borderWidth: "thin",
+    borderStyle: "double",
+    margin: "md",
+    frameStyle: "kodak_film",
+    stampExifOnFrame: true,
+  });
+  assert.equal(presentation.frameStyle, "kodak_film");
+  assert.equal(presentation.stampExifOnFrame, true);
+
+  const videoAsset = parseMediaAsset({
+    id: "vid-01",
+    filename: "olas-atardecer.mp4",
+    mimeType: "video/mp4",
+    width: 1920,
+    height: 1080,
+    bytes: 4_200_000,
+    alt: "Olas suaves al atardecer",
+    capturedAt: nowIso,
+    uploadedAt: nowIso,
+    previewUrl: "https://example.com/olas-atardecer.mp4",
+    visibility: "shared",
+    storageLocation: {
+      provider: "aws",
+      bucket: "trip-memories",
+      region: "eu-west-1",
+      objectKey: "u1/t1/olas-atardecer.mp4",
+      storageClass: "standard",
+      bytes: 4_200_000,
+      recordedAt: nowIso,
+    },
+    presentation,
+  });
+  assert.equal(videoAsset.mimeType, "video/mp4");
+  assert.equal(videoAsset.presentation?.fullWidth, true);
+});
+
+test("Typographic text note MediaAsset validates cleanly with Bodoni/Bebas/Helvetica", () => {
+  const noteAsset = parseMediaAsset({
+    id: "note-01",
+    filename: "nota-cadaques.md",
+    mimeType: "text/markdown",
+    width: 1600,
+    height: 1200,
+    bytes: 124,
+    alt: "Nota de viaje",
+    caption: "Diario del día 2",
+    capturedAt: nowIso,
+    uploadedAt: nowIso,
+    previewUrl: "note://note-01",
+    visibility: "shared",
+    storageLocation: {
+      provider: "aws",
+      bucket: "postgres-trip-memories",
+      region: "eu-west-1",
+      objectKey: "notes/note-01.md",
+      storageClass: "standard",
+      bytes: 124,
+      recordedAt: nowIso,
+    },
+    noteContent: {
+      body: "# Día 2 en Cadaqués\n## Lo mejor\n- Café en el puerto\n- Tramontana suave",
+      fontFamily: "bodoni",
+      tone: "cream",
+      align: "left",
+    },
+  });
+
+  assert.equal(noteAsset.mimeType, "text/markdown");
+  assert.equal(noteAsset.noteContent?.fontFamily, "bodoni");
+});
+
+test("MediaPresentation validates fillVertically, focalX/focalY pan, and zoom bounds", () => {
+  const cropped = parseMediaPresentation({
+    fillVertically: true,
+    showCaption: false,
+    focalX: 32,
+    focalY: 68,
+    zoom: 1.85,
+  });
+
+  assert.equal(cropped.fillVertically, true);
+  assert.equal(cropped.showCaption, false);
+  assert.equal(cropped.focalX, 32);
+  assert.equal(cropped.focalY, 68);
+  assert.equal(cropped.zoom, 1.85);
+
+  const defaults = parseMediaPresentation({});
+  assert.equal(defaults.fillVertically, false);
+  assert.equal(defaults.showCaption, true);
+  assert.equal(defaults.focalX, 50);
+  assert.equal(defaults.focalY, 50);
+  assert.equal(defaults.zoom, 1);
+
+  assert.throws(() => parseMediaPresentation({ zoom: 5 }));
+  assert.throws(() => parseMediaPresentation({ focalX: 120 }));
+});
+
+test("TripLayoutConfig validates columns (1..8), titleFont, theme preset, and customBackgroundHex", () => {
+  const custom = parseTripLayoutConfig({
+    mode: "bento",
+    columns: 6,
+    gap: "tight",
+    defaultBorderRadius: "none",
+    showCaptions: false,
+    titleFont: "bebas",
+    titleSize: "xl",
+    titleSizePx: 210,
+    titleFullWidth: true,
+    titleTransform: "capitalize",
+    titleItalic: true,
+    titleUnderline: true,
+    titleStrikethrough: true,
+    titleTracking: "editorial",
+    descriptionFont: "garamond",
+    descriptionSize: "lg",
+    descriptionTracking: "wide",
+    theme: "charcoal",
+    customBackgroundHex: "#0b28ff",
+    customTitleColorHex: "#ffffff",
+    customTextColorHex: "#dbe4ff",
+    coverShowDescription: true,
+    coverShowDestination: false,
+    coverShowStats: true,
+    coverCustomText: "Colección analógica de invierno",
+    coverZoom: 1.65,
+    coverFocalX: 35,
+    coverFocalY: 60,
+  });
+
+  assert.equal(custom.columns, 6);
+  assert.equal(custom.titleFont, "bebas");
+  assert.equal(custom.titleSize, "xl");
+  assert.equal(custom.titleSizePx, 210);
+  assert.equal(custom.titleFullWidth, true);
+  assert.equal(custom.titleTransform, "capitalize");
+  assert.equal(custom.titleItalic, true);
+  assert.equal(custom.titleUnderline, true);
+  assert.equal(custom.titleStrikethrough, true);
+  assert.equal(custom.titleTracking, "editorial");
+  assert.equal(custom.descriptionFont, "garamond");
+  assert.equal(custom.coverShowDestination, false);
+  assert.equal(custom.coverCustomText, "Colección analógica de invierno");
+  assert.equal(custom.coverZoom, 1.65);
+  assert.equal(custom.coverFocalX, 35);
+  assert.equal(custom.coverFocalY, 60);
+  assert.equal(custom.theme, "charcoal");
+  assert.equal(custom.customBackgroundHex, "#0b28ff");
+  assert.equal(custom.customTitleColorHex, "#ffffff");
+  assert.equal(custom.customTextColorHex, "#dbe4ff");
+
+  assert.throws(() => parseTripLayoutConfig({ columns: 9 }));
+  assert.throws(() => parseTripLayoutConfig({ columns: 0 }));
+  assert.throws(() => parseTripLayoutConfig({ titleSizePx: 260 }));
+  assert.throws(() => parseTripLayoutConfig({ coverZoom: 4 }));
+  assert.throws(() => parseTripLayoutConfig({ coverFocalX: 110 }));
+  assert.throws(() =>
+    parseTripLayoutConfig({ customBackgroundHex: "not-a-hex" }),
+  );
+  assert.throws(() =>
+    parseTripLayoutConfig({ customTitleColorHex: "blue" }),
+  );
+});
+
+test("UserProfile avatar priority (custom overrides OAuth) and photographic gear kit validate cleanly", () => {
+  const gearItems = parseGearList([
+    {
+      id: "gear-cam-1",
+      category: "camera",
+      brand: "Fujifilm",
+      name: "X100VI",
+      createdAt: nowIso,
+    },
+    {
+      id: "gear-film-1",
+      category: "film",
+      brand: "Kodak",
+      name: "Portra 400",
+      notes: "Forzado +1 paso",
+      createdAt: nowIso,
+    },
+    {
+      id: "gear-filter-1",
+      category: "filter",
+      brand: "Tiffen",
+      name: "Black Pro-Mist 1/4",
+      createdAt: nowIso,
+    },
+  ]);
+
+  const inheritedOnly = parseUserProfile({
+    id: "user-001",
+    displayName: "Roger",
+    oauthProvider: "google",
+    oauthAvatarUrl: "https://lh3.googleusercontent.com/avatar.png",
+    customAvatarUrl: null,
+    gearItems,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(
+    resolveEffectiveAvatarUrl(inheritedOnly),
+    "https://lh3.googleusercontent.com/avatar.png",
+  );
+
+  const editedCustom = parseUserProfile({
+    ...inheritedOnly,
+    customAvatarUrl: "https://example.supabase.co/storage/v1/object/public/trip-memories/u1/avatars/custom.jpg",
+  });
+  assert.equal(
+    resolveEffectiveAvatarUrl(editedCustom),
+    "https://example.supabase.co/storage/v1/object/public/trip-memories/u1/avatars/custom.jpg",
+  );
+  assert.equal(editedCustom.gearItems.length, 3);
+});
+
+test("Category-specific gear listing, shipping address, and P2P Escrow order validate cleanly", () => {
+  const lensListing = parseMarketplaceListing({
+    id: "gear-lens-35",
+    sellerId: "seller-001",
+    sellerDisplayName: "Roger",
+    category: "lens",
+    brand: "Leica",
+    name: "Summilux-M 35mm f/1.4 ASPH",
+    specs: {
+      mount: "Leica M",
+      focalLength: "35mm",
+      maxAperture: "f/1.4",
+      filterThreadMm: 46,
+      focusType: "manual",
+      year: 2022,
+      material: "Latón anodizado negro",
+    },
+    forSale: true,
+    status: "available",
+    priceCents: 385000,
+    currency: "EUR",
+    shippingCents: 2500,
+    condition: "mint",
+    description: "Óptica impecable con parasol y caja original.",
+    photos: ["https://example.com/lens-1.jpg"],
+    locationCity: "Barcelona, España",
+    acceptsEscrow: true,
+    escrowFeePercent: 3.5,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  const bagListing = parseMarketplaceListing({
+    id: "gear-bag-01",
+    sellerId: "seller-001",
+    sellerDisplayName: "Roger",
+    category: "bag",
+    brand: "Peak Design",
+    name: "Everyday Backpack 20L",
+    specs: {
+      capacityLiters: 20,
+      laptopSizeInches: 16,
+      material: "Nylon reciclado 400D",
+      weatherSealed: true,
+      cameraCapacity: "1 cuerpo + 3 lentes",
+    },
+    forSale: true,
+    status: "available",
+    priceCents: 18500,
+    currency: "EUR",
+    shippingCents: 0,
+    condition: "excellent",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  assert.equal(lensListing.specs.mount, "Leica M");
+  assert.equal(bagListing.specs.capacityLiters, 20);
+
+  const address = parseShippingAddress({
+    id: "addr-1",
+    label: "Estudio",
+    recipientName: "Marta Puig",
+    line1: "Carrer d'Enric Granados 42",
+    city: "Barcelona",
+    postalCode: "08008",
+    country: "España",
+    isDefault: true,
+  });
+
+  const breakdown = computeEscrowBreakdown({
+    itemPriceCents: lensListing.priceCents,
+    shippingCents: lensListing.shippingCents,
+    escrowFeePercent: lensListing.escrowFeePercent,
+  });
+
+  const order = parseEscrowOrder({
+    id: "ord-1",
+    orderCode: "PO-2026-4812",
+    listingId: lensListing.id,
+    sellerId: lensListing.sellerId,
+    buyerId: "buyer-002",
+    sellerLabel: "Roger",
+    buyerLabel: "Marta Puig",
+    itemSnapshot: {
+      listingId: lensListing.id,
+      category: lensListing.category,
+      brand: lensListing.brand,
+      name: lensListing.name,
+      condition: lensListing.condition,
+      photoUrl: lensListing.photos[0],
+      locationCity: lensListing.locationCity,
+    },
+    itemPriceCents: breakdown.itemPriceCents,
+    shippingCents: breakdown.shippingCents,
+    escrowFeeCents: breakdown.escrowFeeCents,
+    totalCents: breakdown.totalCents,
+    currency: "EUR",
+    shippingAddress: address,
+    status: "escrow_funded",
+    timeline: [
+      {
+        status: "escrow_funded",
+        label: "Pago protegido en depósito Escrow",
+        actor: "buyer",
+        at: nowIso,
+      },
+    ],
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  assert.equal(order.status, "escrow_funded");
+  assert.equal(order.escrowFeeCents, 13475);
+  assert.equal(order.totalCents, 400975);
+});
+
+test("Per-gallery 5MB/10-day quota scaling quote, AWS scaling result, and Stripe/BTC/ETH orders validate cleanly", () => {
+  assert.equal(DEFAULT_GALLERY_LIMIT_BYTES, 5 * 1024 * 1024);
+  assert.equal(DEFAULT_GALLERY_RETENTION_DAYS, 10);
+
+  const quote = calculateQuotaUpgradeQuote({
+    currentLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    targetLimitBytes: 100 * 1024 * 1024,
+    currentRetentionDays: DEFAULT_GALLERY_RETENTION_DAYS,
+    targetRetentionDays: 365,
+  });
+
+  assert.equal(quote.storageTierMb, 100);
+  assert.equal(quote.retentionDays, 365);
+  assert.equal(quote.recommendedAwsClass, "STANDARD_IA");
+  assert.equal(quote.appMarginPercent, 15);
+  assert.ok(quote.totalCents >= 50);
+  assert.ok(Number(quote.btcAmount) > 0);
+  assert.ok(Number(quote.ethAmount) > 0);
+
+  // Verify larger 10 GB x 10 years Glacier IR tier stays ultra-competitive (~€8-€12)
+  const longArchiveQuote = calculateQuotaUpgradeQuote({
+    currentLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    targetLimitBytes: 10 * 1024 * 1024 * 1024,
+    currentRetentionDays: DEFAULT_GALLERY_RETENTION_DAYS,
+    targetRetentionDays: 3650,
+  });
+  assert.equal(longArchiveQuote.recommendedAwsClass, "GLACIER_IR");
+  assert.ok(longArchiveQuote.totalCents < 1500);
+
+  const awsResult = parseAwsScalingResult({
+    provider: "aws",
+    region: "eu-west-1",
+    bucket: "potoalbum-eu-west-1-vault",
+    prefix: "trips/trip-1/",
+    storageClass: "STANDARD_IA",
+    lifecycleRuleId: "poto-trip-trip-1-365d",
+    maxBytes: 100 * 1024 * 1024,
+    retentionDays: 365,
+    executionMode: "simulated_verified",
+    awsRequestId: "aws-req-001",
+    appliedAt: nowIso,
+  });
+
+  const upgradeOrder = parseQuotaUpgradeOrder({
+    id: "qu-1",
+    orderCode: "QU-2026-1024",
+    tripId: "trip-1",
+    userId: "user-1",
+    previousLimitBytes: DEFAULT_GALLERY_LIMIT_BYTES,
+    newLimitBytes: 100 * 1024 * 1024,
+    previousRetentionDays: 10,
+    newRetentionDays: 365,
+    amountCents: quote.totalCents,
+    currency: "EUR",
+    paymentMethod: "bitcoin",
+    paymentStatus: "paid",
+    paymentReference: "btc-tx-demo",
+    cryptoAmount: quote.btcAmount,
+    cryptoAddress: "bc1qpotoalbumvault00000000000000000000",
+    awsScalingResult: awsResult,
+    createdAt: nowIso,
+    completedAt: nowIso,
+  });
+
+  assert.equal(upgradeOrder.paymentMethod, "bitcoin");
+  assert.equal(upgradeOrder.awsScalingResult?.storageClass, "STANDARD_IA");
 });

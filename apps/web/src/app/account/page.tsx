@@ -1,0 +1,151 @@
+import { resolveEffectiveAvatarUrl } from "@potoalbum/album-schema";
+import { redirect } from "next/navigation";
+import { SiteHeader } from "@/components/SiteHeader";
+import { AccountPanel } from "@/features/auth/AccountPanel";
+import { extractOAuthAvatarFromUser } from "@/lib/supabase/avatar";
+import {
+  mapEscrowOrderRow,
+  mapGearListingRow,
+  mapProfileRow,
+  mapShippingAddressRow,
+  type EscrowOrderRow,
+  type GearListingRow,
+  type ProfileRow,
+  type ShippingAddressRow,
+} from "@/lib/supabase/mappers";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Mi cuenta — POtoalbum",
+};
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const params = await searchParams;
+  const initialTab =
+    params.tab === "gear" ||
+    params.tab === "orders" ||
+    params.tab === "addresses"
+      ? params.tab
+      : "profile";
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/account");
+  }
+
+  const [profileRes, listingsRes, addressesRes, ordersRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("gear_listings")
+      .select("*")
+      .eq("seller_id", user.id)
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("shipping_addresses")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("escrow_orders")
+      .select("*")
+      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const detectedOAuth = extractOAuthAvatarFromUser(user);
+  const nowIso = new Date().toISOString();
+
+  const baseProfile = profileRes.data
+    ? mapProfileRow(profileRes.data as ProfileRow)
+    : mapProfileRow({
+        id: user.id,
+        display_name:
+          (typeof user.user_metadata?.display_name === "string" &&
+            user.user_metadata.display_name) ||
+          (typeof user.user_metadata?.full_name === "string" &&
+            user.user_metadata.full_name) ||
+          user.email?.split("@")[0] ||
+          "Usuario",
+        username: null,
+        avatar_url: detectedOAuth.avatarUrl,
+        custom_avatar_url: null,
+        oauth_avatar_url: detectedOAuth.avatarUrl,
+        oauth_provider: detectedOAuth.provider,
+        gear_items: [],
+        created_at: nowIso,
+        updated_at: nowIso,
+      });
+
+  // Sync live status (available/reserved/sold) from gear_listings onto gearItems
+  const listingStatusMap = new Map(
+    ((listingsRes.data ?? []) as GearListingRow[]).map((row) => {
+      const mapped = mapGearListingRow(row);
+      return [mapped.id, mapped] as const;
+    }),
+  );
+
+  const syncedGearItems = baseProfile.gearItems.map((item) => {
+    const liveListing = listingStatusMap.get(item.id);
+    if (!liveListing || !item.sale) return item;
+    return {
+      ...item,
+      sale: {
+        ...item.sale,
+        status: liveListing.status,
+      },
+    };
+  });
+
+  const effectiveOAuthUrl =
+    detectedOAuth.avatarUrl ?? baseProfile.oauthAvatarUrl ?? null;
+  const effectiveOAuthProvider =
+    detectedOAuth.provider ?? baseProfile.oauthProvider ?? null;
+
+  const profile = {
+    ...baseProfile,
+    gearItems: syncedGearItems,
+    oauthAvatarUrl: effectiveOAuthUrl,
+    oauthProvider: effectiveOAuthProvider,
+    avatarUrl: resolveEffectiveAvatarUrl({
+      customAvatarUrl: baseProfile.customAvatarUrl,
+      oauthAvatarUrl: effectiveOAuthUrl,
+      avatarUrl: baseProfile.avatarUrl,
+    }),
+  };
+
+  const addresses = ((addressesRes.data ?? []) as ShippingAddressRow[]).map(
+    mapShippingAddressRow,
+  );
+  const orders = ((ordersRes.data ?? []) as EscrowOrderRow[]).map(
+    mapEscrowOrderRow,
+  );
+
+  return (
+    <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
+      <SiteHeader
+        isAuthenticated={true}
+        userLabel={profile.displayName || user.email}
+        avatarUrl={profile.avatarUrl}
+      />
+      <AccountPanel
+        email={user.email ?? ""}
+        initialProfile={profile}
+        detectedOAuth={detectedOAuth}
+        initialAddresses={addresses}
+        initialOrders={orders}
+        initialTab={initialTab}
+      />
+    </div>
+  );
+}

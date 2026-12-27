@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { GearItemSchema } from "./gear.js";
+import { MediaPresentationSchema, NoteContentSchema } from "./layout.js";
 import { StorageLocationSchema } from "./storage.js";
 
 /**
@@ -23,7 +25,12 @@ export type MediaVisibility = z.infer<typeof MediaVisibilitySchema>;
 export const MediaAssetSchema = z.object({
   id: z.string().min(1),
   filename: z.string().min(1),
-  mimeType: z.string().regex(/^image\/[a-z0-9.+-]+$/i, "Expected image/* MIME type"),
+  mimeType: z
+    .string()
+    .regex(
+      /^(image|video)\/[a-z0-9.+-]+$|^text\/markdown$/i,
+      "Expected image/*, video/*, or text/markdown MIME type",
+    ),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   bytes: z.number().int().nonnegative(),
@@ -36,5 +43,8 @@ export const MediaAssetSchema = z.object({
   visibility: MediaVisibilitySchema.default("private"),
   storageLocation: StorageLocationSchema,
   exif: ExifMetadataSchema.optional(),
+  presentation: MediaPresentationSchema.optional(),
+  noteContent: NoteContentSchema.optional(),
+  gearItems: z.array(GearItemSchema).optional(),
 });
 export type MediaAsset = z.infer<typeof MediaAssetSchema>;

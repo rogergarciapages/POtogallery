@@ -1,0 +1,74 @@
+import { redirect } from "next/navigation";
+import { SiteHeader } from "@/components/SiteHeader";
+import { CreateGalleryOrTripForm } from "@/features/trips/CreateGalleryOrTripForm";
+import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
+import { mapGalleryRow, type GalleryRow } from "@/lib/supabase/mappers";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Crear galería o viaje — POtoalbum",
+};
+
+export default async function CreatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ galleryId?: string }>;
+}) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login?next=/create");
+  }
+
+  const [profileRes, galleriesRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("display_name, avatar_url, custom_avatar_url, oauth_avatar_url")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("galleries")
+      .select("*")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const galleries = ((galleriesRes.data ?? []) as GalleryRow[]).map(
+    mapGalleryRow,
+  );
+  const displayName =
+    profileRes.data?.display_name ||
+    (typeof user.user_metadata?.display_name === "string" &&
+      user.user_metadata.display_name) ||
+    user.email?.split("@")[0] ||
+    "Usuario";
+
+  const avatarUrl = resolveUserHeaderAvatar({
+    customAvatarUrl: profileRes.data?.custom_avatar_url,
+    oauthAvatarUrl: profileRes.data?.oauth_avatar_url,
+    avatarUrl: profileRes.data?.avatar_url,
+    user,
+  });
+
+  return (
+    <div className="min-h-dvh bg-[var(--canvas)] text-[var(--ink)]">
+      <SiteHeader
+        isAuthenticated={true}
+        userLabel={displayName}
+        avatarUrl={avatarUrl}
+      />
+      <CreateGalleryOrTripForm
+        userId={user.id}
+        authorLabel={displayName}
+        initialGalleries={galleries}
+        preselectedGalleryId={params.galleryId}
+      />
+    </div>
+  );
+}
