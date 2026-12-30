@@ -6,6 +6,10 @@ import {
   GearSpecsSchema,
   ListingStatusSchema,
 } from "./gear.js";
+import {
+  MARKETPLACE_MIN_PRICE_CENTS,
+  MARKETPLACE_MIN_PRICE_EUR,
+} from "./plans.js";
 
 export const ShippingAddressSchema = z.object({
   id: z.string().min(1),
@@ -48,6 +52,14 @@ export const MarketplaceListingSchema = z.object({
   escrowFeePercent: z.number().min(0).max(15).default(3.5),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
+}).superRefine((listing, ctx) => {
+  if (listing.forSale && listing.priceCents < MARKETPLACE_MIN_PRICE_CENTS) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["priceCents"],
+      message: `El precio mínimo publicable en el marketplace es de ${MARKETPLACE_MIN_PRICE_EUR} € (${MARKETPLACE_MIN_PRICE_CENTS} céntimos).`,
+    });
+  }
 });
 export type MarketplaceListing = z.infer<typeof MarketplaceListingSchema>;
 

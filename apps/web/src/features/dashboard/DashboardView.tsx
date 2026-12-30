@@ -3,6 +3,7 @@
 import {
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_TRIP_LAYOUT_CONFIG,
+  PLAN_CATALOG,
   getGalleryCategoryMeta,
   isUserPremiumActive,
   parseTripLayoutConfig,
@@ -565,14 +566,16 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Dedicated Google AdSense zone (unmounted completely when Premium Sin Anuncios is active) */}
-      <AdSenseDashboardSlot
-        isPremium={isPremium}
-        onUpgradeClick={() => {
-          setPremiumModalCycle("annual");
-          setPremiumModalOpen(true);
-        }}
-      />
+      {/* Ads are disabled across all plans in PLAN_CATALOG (adsEnabled: false) */}
+      {PLAN_CATALOG.free.adsEnabled && (
+        <AdSenseDashboardSlot
+          isPremium={isPremium}
+          onUpgradeClick={() => {
+            setPremiumModalCycle("annual");
+            setPremiumModalOpen(true);
+          }}
+        />
+      )}
 
       {/* Independent 6 Quotas */}
       <section aria-labelledby="quotas-stats-heading" className="mt-10">

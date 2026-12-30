@@ -1,6 +1,15 @@
 "use client";
 
-import type { StorageLocation, StorageProvider } from "@potoalbum/album-schema";
+import {
+  CONTRIBUTOR_PAYOUT_THRESHOLD_EUR,
+  CONTRIBUTOR_POOL_BASE_SHARE,
+  CONTRIBUTOR_POOL_SCALE_PAID_SUBSCRIBERS,
+  CONTRIBUTOR_POOL_SCALE_SHARE,
+  FOUNDER_SLOTS_TOTAL,
+  PLAN_CATALOG,
+  type StorageLocation,
+  type StorageProvider,
+} from "@potoalbum/album-schema";
 import {
   ArrowRight,
   Check,
@@ -195,9 +204,25 @@ export function AdvancedModeReveal() {
                     <strong className="font-semibold text-stone-900">
                       céntimos por GB al mes
                     </strong>
-                    . En lugar de esconder el precio real detrás de
-                    suscripciones infladas, cada recurso se mide con claridad y
-                    el coste real se audita de forma agregada y anónima.
+                    . Por eso ofrecemos{" "}
+                    <strong className="font-semibold text-stone-900">
+                      {PLAN_CATALOG.free.storageLimitGb} GB gratis
+                    </strong>
+                    ,{" "}
+                    <strong className="font-semibold text-stone-900">
+                      {PLAN_CATALOG.archive.storageLimitGb} GB
+                    </strong>{" "}
+                    (Archivo,{" "}
+                    {PLAN_CATALOG.archive.annualMonthlyEquivalentEur?.toFixed(2).replace(".", ",")} €/mes en pago anual),{" "}
+                    <strong className="font-semibold text-stone-900">
+                      {PLAN_CATALOG.photographer_git.storageLimitGb} GB
+                    </strong>{" "}
+                    (Fotógrafo + Git) y{" "}
+                    <strong className="font-semibold text-stone-900">
+                      1 TB
+                    </strong>{" "}
+                    (Estudio), siempre sin anuncios y auditado en{" "}
+                    <code className="font-mono text-xs">/transparency</code>.
                   </p>
                   <ul className="mt-4 space-y-2 text-xs text-stone-600">
                     <li className="flex items-start gap-2">
@@ -206,8 +231,9 @@ export function AdvancedModeReveal() {
                         aria-hidden="true"
                       />
                       <span>
-                        Tarifas vinculadas al coste real de infraestructura, sin
-                        letra pequeña ni borrados sorpresa.
+                        <strong>{FOUNDER_SLOTS_TOTAL} plazas de fundador</strong>{" "}
+                        con tarifa congelada y cuotas equilibradas de
+                        almacenamiento + CDN (5 / 200 / 450 / 1.000 GB).
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
@@ -216,8 +242,9 @@ export function AdvancedModeReveal() {
                         aria-hidden="true"
                       />
                       <span>
-                        Auditoría pública, agregada y 100% anónima actualizada
-                        con métricas reales de uso.
+                        Plan Archivo solo anual (34,80 €/año) para evitar 12
+                        comisiones fijas de pasarela y proteger margen positivo
+                        incluso al 100 % de uso.
                       </span>
                     </li>
                   </ul>
@@ -416,11 +443,18 @@ export function AdvancedModeReveal() {
                     </div>
                     <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)] p-3.5">
                       <p className="text-xs font-semibold text-stone-900">
-                        Reparto económico real
+                        Fondo del {(CONTRIBUTOR_POOL_BASE_SHARE * 100).toFixed(0)}{" "}
+                        % → {(CONTRIBUTOR_POOL_SCALE_SHARE * 100).toFixed(0)} %
+                        sobre margen bruto real
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                        Cada mejora aceptada registra su peso en el reparto de
-                        ingresos sin opacidad.
+                        {(CONTRIBUTOR_POOL_BASE_SHARE * 100).toFixed(0)} % base
+                        tras descontar Stripe, almacenamiento y CDN, subiendo
+                        automáticamente al{" "}
+                        {(CONTRIBUTOR_POOL_SCALE_SHARE * 100).toFixed(0)} % al
+                        superar {CONTRIBUTOR_POOL_SCALE_PAID_SUBSCRIBERS}{" "}
+                        suscriptores de pago (umbral de pago:{" "}
+                        {CONTRIBUTOR_PAYOUT_THRESHOLD_EUR} €).
                       </p>
                     </div>
                   </div>

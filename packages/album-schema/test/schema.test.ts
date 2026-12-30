@@ -3,15 +3,29 @@ import test from "node:test";
 import {
   ALBUM_SCHEMA_VERSION,
   AWS_REGION_CATALOG,
+  BADGE_PRIORITY_ORDER,
+  CDN_ALERT_THRESHOLD_PERCENT,
+  CONTRIBUTOR_PAYOUT_THRESHOLD_EUR,
+  CONTRIBUTOR_POOL_BASE_SHARE,
+  CONTRIBUTOR_POOL_SCALE_PAID_SUBSCRIBERS,
+  CONTRIBUTOR_POOL_SCALE_SHARE,
   DEFAULT_AWS_REGION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
+  FOUNDER_SLOTS_TOTAL,
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
   MARKETING_CAMPAIGN_TEMPLATES,
+  MARKETPLACE_MIN_PRICE_CENTS,
+  MARKETPLACE_MIN_PRICE_EUR,
+  PLAN_CATALOG,
+  PLAN_CATALOG_LIST,
   PREMIUM_ACCOUNT_STORAGE_CAP_BYTES,
   PREMIUM_TRIP_LIMIT_BYTES,
   PREMIUM_TRIP_RETENTION_DAYS,
   QUOTA_CATEGORY_LABELS,
+  calculateContributorPoolBreakdown,
+  calculateContributorPoolEur,
+  calculateMarketplaceDirectCharge,
   calculatePremiumPlanQuote,
   calculateQuotaUpgradeQuote,
   computeEscrowBreakdown,
@@ -19,6 +33,7 @@ import {
   getActiveGalleryCampaign,
   getAwsBucketNameForRegion,
   getAwsRegionSpec,
+  isBillingIntervalAllowedForPlan,
   isUserPremiumActive,
   parseAlbum,
   parseAwsScalingResult,
@@ -29,7 +44,9 @@ import {
   parseGalleryWhiteLabelConfig,
   parseGearList,
   parseMarketingCampaigns,
+  parseMarketplaceConnectCheckoutRequest,
   parseMarketplaceListing,
+  parseMarketplacePublishableProduct,
   parseMediaAsset,
   parseMediaPresentation,
   parseNoteContent,
@@ -38,12 +55,15 @@ import {
   parseQuotaUpgradeOrder,
   parseShippingAddress,
   parseStorageLocation,
+  parseSubscriptionCheckoutRequest,
   parseTransparencyAggregate,
   parseTrip,
   parseTripLayoutConfig,
   parseUserDashboardStats,
   parseUserProfile,
   resolveEffectiveAvatarUrl,
+  resolveContributorPoolShare,
+  resolveHighestPriorityBadge,
   resolveTripDefaultLimits,
   serializeAlbum,
   serializeTransparencyAggregate,
@@ -965,4 +985,305 @@ test("Pro gallery protection, white-label branding, cinematic covers, per-photo 
   });
   assert.equal(proGallery.coverStyle, "cinematic_fullbleed");
   assert.equal(proGallery.whiteLabelConfig?.brandName, "Estudio Clara Vidal");
+});
+
+test("PLAN_CATALOG enforces exact quotas, billing cycles, adsEnabled=false, and badge priority", () => {
+  assert.equal(PLAN_CATALOG_LIST.length, 4);
+  assert.equal(FOUNDER_SLOTS_TOTAL, 100);
+  assert.equal(CDN_ALERT_THRESHOLD_PERCENT, 80);
+
+  // Free
+  assert.equal(PLAN_CATALOG.free.basePriceEur, 0);
+  assert.equal(PLAN_CATALOG.free.storageLimitGb, 1);
+  assert.equal(PLAN_CATALOG.free.maxTrips, 1);
+  assert.equal(PLAN_CATALOG.free.cdnBandwidthLimitGb, 5);
+  assert.equal(PLAN_CATALOG.free.marketplaceFeeRate, 0.08);
+  assert.deepEqual(PLAN_CATALOG.free.allowedBillingIntervals, ["none"]);
+  assert.equal(PLAN_CATALOG.free.adsEnabled, false);
+
+  // Archive (annual only)
+  assert.equal(PLAN_CATALOG.archive.annualMonthlyEquivalentEur, 2.9);
+  assert.equal(PLAN_CATALOG.archive.annualTotalEur, 34.8);
+  assert.equal(PLAN_CATALOG.archive.monthlyEur, null);
+  assert.equal(PLAN_CATALOG.archive.storageLimitGb, 200);
+  assert.equal(PLAN_CATALOG.archive.cdnBandwidthLimitGb, 200);
+  assert.equal(PLAN_CATALOG.archive.marketplaceFeeRate, 0.08);
+  assert.deepEqual(PLAN_CATALOG.archive.allowedBillingIntervals, ["year"]);
+  assert.equal(PLAN_CATALOG.archive.adsEnabled, false);
+
+  // Photographer + Git
+  assert.equal(PLAN_CATALOG.photographer_git.annualMonthlyEquivalentEur, 6.9);
+  assert.equal(PLAN_CATALOG.photographer_git.annualTotalEur, 82.8);
+  assert.equal(PLAN_CATALOG.photographer_git.monthlyEur, 7.9);
+  assert.equal(PLAN_CATALOG.photographer_git.storageLimitGb, 450);
+  assert.equal(PLAN_CATALOG.photographer_git.cdnBandwidthLimitGb, 450);
+  assert.equal(PLAN_CATALOG.photographer_git.marketplaceFeeRate, 0.03);
+  assert.deepEqual(PLAN_CATALOG.photographer_git.allowedBillingIntervals, [
+    "year",
+    "month",
+  ]);
+  assert.equal(PLAN_CATALOG.photographer_git.adsEnabled, false);
+
+  // Studio
+  assert.equal(PLAN_CATALOG.studio.annualMonthlyEquivalentEur, 14.9);
+  assert.equal(PLAN_CATALOG.studio.annualTotalEur, 178.8);
+  assert.equal(PLAN_CATALOG.studio.monthlyEur, 16.9);
+  assert.equal(PLAN_CATALOG.studio.storageLimitGb, 1000);
+  assert.equal(PLAN_CATALOG.studio.cdnBandwidthLimitGb, 1000);
+  assert.equal(PLAN_CATALOG.studio.marketplaceFeeRate, 0.03);
+  assert.deepEqual(PLAN_CATALOG.studio.allowedBillingIntervals, [
+    "year",
+    "month",
+  ]);
+  assert.equal(PLAN_CATALOG.studio.adsEnabled, false);
+
+  // Badge priority: core_dev > studio > photographer_git > archive > community
+  assert.deepEqual(BADGE_PRIORITY_ORDER, [
+    "core_dev",
+    "studio",
+    "photographer_git",
+    "archive",
+    "community",
+  ]);
+  assert.equal(
+    resolveHighestPriorityBadge(["community", "archive", "core_dev", "studio"]),
+    "core_dev",
+  );
+  assert.equal(
+    resolveHighestPriorityBadge(["community", "photographer_git", "studio"]),
+    "studio",
+  );
+  assert.equal(
+    resolveHighestPriorityBadge(["community", "archive", "photographer_git"]),
+    "photographer_git",
+  );
+  assert.equal(resolveHighestPriorityBadge(["community", "archive"]), "archive");
+  assert.equal(resolveHighestPriorityBadge([]), "community");
+});
+
+test("Subscription checkout validation blocks monthly billing for archive plan", () => {
+  assert.equal(isBillingIntervalAllowedForPlan("archive", "month"), false);
+  assert.equal(isBillingIntervalAllowedForPlan("archive", "year"), true);
+  assert.equal(isBillingIntervalAllowedForPlan("photographer_git", "month"), true);
+  assert.equal(isBillingIntervalAllowedForPlan("studio", "month"), true);
+  assert.equal(isBillingIntervalAllowedForPlan("free", "none"), true);
+  assert.equal(isBillingIntervalAllowedForPlan("free", "month"), false);
+
+  // Reject monthly billing for archive
+  assert.throws(() =>
+    parseSubscriptionCheckoutRequest({
+      planId: "archive",
+      billingInterval: "month",
+    }),
+  );
+
+  // Allow annual for archive and monthly/annual for photographer_git & studio
+  const archiveAnnual = parseSubscriptionCheckoutRequest({
+    planId: "archive",
+    billingInterval: "year",
+  });
+  assert.equal(archiveAnnual.planId, "archive");
+  assert.equal(archiveAnnual.billingInterval, "year");
+
+  const proMonthly = parseSubscriptionCheckoutRequest({
+    planId: "photographer_git",
+    billingInterval: "month",
+  });
+  assert.equal(proMonthly.billingInterval, "month");
+});
+
+test("Marketplace enforces MARKETPLACE_MIN_PRICE_EUR = 10 and computes Stripe Connect direct charge fees", () => {
+  assert.equal(MARKETPLACE_MIN_PRICE_EUR, 10);
+  assert.equal(MARKETPLACE_MIN_PRICE_CENTS, 1000);
+
+  // Reject publishable product below 10 €
+  assert.throws(() =>
+    parseMarketplacePublishableProduct({
+      title: "Copia 10x15",
+      kind: "print",
+      priceEur: 9.99,
+    }),
+  );
+
+  // Accept publishable product at exactly 10 €
+  const minProduct = parseMarketplacePublishableProduct({
+    title: "Pack 3 postales analógicas",
+    kind: "pack",
+    priceEur: 10,
+  });
+  assert.equal(minProduct.priceEur, 10);
+
+  // Reject MarketplaceListing forSale below 10 € (999 cents)
+  assert.throws(() =>
+    parseMarketplaceListing({
+      id: "gear-cheap-1",
+      sellerId: "seller-001",
+      category: "accessory",
+      brand: "Generic",
+      name: "Tapa de objetivo",
+      forSale: true,
+      priceCents: 999,
+      currency: "EUR",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    }),
+  );
+
+  // Reject Stripe Connect checkout below 10 €
+  assert.throws(() =>
+    parseMarketplaceConnectCheckoutRequest({
+      productTitle: "Descarga suelta",
+      amountEur: 5,
+      sellerPlanId: "free",
+      connectedAccountId: "acct_1234567890",
+    }),
+  );
+
+  assert.throws(() =>
+    calculateMarketplaceDirectCharge({
+      amountEur: 9.5,
+      sellerPlanId: "studio",
+    }),
+  );
+
+  // Direct charge fees: 8% for free/archive, 3% for photographer_git/studio
+  const freeCharge = calculateMarketplaceDirectCharge({
+    amountEur: 25,
+    sellerPlanId: "free",
+  });
+  assert.equal(freeCharge.amountCents, 2500);
+  assert.equal(freeCharge.marketplaceFeeRate, 0.08);
+  assert.equal(freeCharge.applicationFeeAmountCents, 200);
+
+  const archiveCharge = calculateMarketplaceDirectCharge({
+    amountEur: 10,
+    sellerPlanId: "archive",
+  });
+  assert.equal(archiveCharge.applicationFeeAmountCents, 80);
+
+  const proCharge = calculateMarketplaceDirectCharge({
+    amountEur: 100,
+    sellerPlanId: "photographer_git",
+  });
+  assert.equal(proCharge.marketplaceFeeRate, 0.03);
+  assert.equal(proCharge.applicationFeeAmountCents, 300);
+
+  const studioCharge = calculateMarketplaceDirectCharge({
+    amountEur: 150,
+    sellerPlanId: "studio",
+  });
+  assert.equal(studioCharge.applicationFeeAmountCents, 450);
+});
+
+test("resolveContributorPoolShare & calculateContributorPoolEur apply tiered 15%/20% shares (0, 500, 501) and clamp negative margin to 0", () => {
+  assert.equal(CONTRIBUTOR_POOL_BASE_SHARE, 0.15);
+  assert.equal(CONTRIBUTOR_POOL_SCALE_SHARE, 0.2);
+  assert.equal(CONTRIBUTOR_POOL_SCALE_PAID_SUBSCRIBERS, 500);
+  assert.equal(CONTRIBUTOR_PAYOUT_THRESHOLD_EUR, 50);
+
+  // Boundary checks for resolveContributorPoolShare: 0, 500 -> 0.15; 501 -> 0.20
+  assert.equal(resolveContributorPoolShare(0), 0.15);
+  assert.equal(resolveContributorPoolShare(500), 0.15);
+  assert.equal(resolveContributorPoolShare(501), 0.2);
+  assert.equal(resolveContributorPoolShare(1200), 0.2);
+
+  // Zod validation: reject negative or non-integer subscriber counts
+  assert.throws(() => resolveContributorPoolShare(-1));
+  assert.throws(() => resolveContributorPoolShare(500.5));
+  assert.throws(() => resolveContributorPoolShare(Number.NaN));
+
+  // Default activePaidSubscribers = 0 -> 15% of 800.00 = 120.00
+  const defaultZero = calculateContributorPoolEur({
+    netSubscriptionRevenueEur: 1000,
+    actualStripeFeesEur: 45.2,
+    storageCostEur: 120.5,
+    cdnEgressCostEur: 34.3,
+  });
+  assert.equal(defaultZero.appliedShare, 0.15);
+  assert.equal(defaultZero.contributorPoolEur, 120);
+
+  // Explicit 0 subscribers -> 15%
+  const atZero = calculateContributorPoolEur({
+    netSubscriptionRevenueEur: 1000,
+    actualStripeFeesEur: 45.2,
+    storageCostEur: 120.5,
+    cdnEgressCostEur: 34.3,
+    activePaidSubscribers: 0,
+  });
+  assert.equal(atZero.appliedShare, 0.15);
+  assert.equal(atZero.contributorPoolEur, 120);
+
+  // Exactly 500 subscribers -> still 15% (scale tier requires strictly > 500)
+  const at500 = calculateContributorPoolEur({
+    netSubscriptionRevenueEur: 1000,
+    actualStripeFeesEur: 45.2,
+    storageCostEur: 120.5,
+    cdnEgressCostEur: 34.3,
+    activePaidSubscribers: 500,
+  });
+  assert.equal(at500.appliedShare, 0.15);
+  assert.equal(at500.contributorPoolEur, 120);
+
+  // 501 subscribers -> automatically scales to 20% of 800.00 = 160.00
+  const at501 = calculateContributorPoolEur({
+    netSubscriptionRevenueEur: 1000,
+    actualStripeFeesEur: 45.2,
+    storageCostEur: 120.5,
+    cdnEgressCostEur: 34.3,
+    activePaidSubscribers: 501,
+  });
+  assert.equal(at501.appliedShare, 0.2);
+  assert.equal(at501.contributorPoolEur, 160);
+
+  // Full breakdown verification at 501 subscribers
+  const breakdown501 = calculateContributorPoolBreakdown({
+    netSubscriptionRevenueEur: 1000,
+    actualStripeFeesEur: 45.2,
+    storageCostEur: 120.5,
+    cdnEgressCostEur: 34.3,
+    activePaidSubscribers: 501,
+  });
+  assert.equal(breakdown501.grossMarginEur, 800);
+  assert.equal(breakdown501.appliedShare, 0.2);
+  assert.equal(breakdown501.contributorPoolEur, 160);
+  assert.equal(breakdown501.subscribersRemainingForScale, 0);
+  assert.equal(breakdown501.scaleProgressPercent, 100);
+  assert.equal(breakdown501.payoutThresholdEur, 50);
+  assert.equal(breakdown501.isPayoutEligible, true);
+
+  // Positive margin below payout threshold (< 50 €) at 0 subscribers: 15% of 230 = 34.50
+  const smallBreakdown = calculateContributorPoolBreakdown({
+    netSubscriptionRevenueEur: 300,
+    actualStripeFeesEur: 12,
+    storageCostEur: 40,
+    cdnEgressCostEur: 18,
+    activePaidSubscribers: 0,
+  });
+  assert.equal(smallBreakdown.grossMarginEur, 230);
+  assert.equal(smallBreakdown.appliedShare, 0.15);
+  assert.equal(smallBreakdown.contributorPoolEur, 34.5);
+  assert.equal(smallBreakdown.isPayoutEligible, false);
+
+  // Negative gross margin MUST return 0 € (even when activePaidSubscribers > 500)
+  const negativeMarginPool = calculateContributorPoolEur({
+    netSubscriptionRevenueEur: 100,
+    actualStripeFeesEur: 15,
+    storageCostEur: 70,
+    cdnEgressCostEur: 45,
+    activePaidSubscribers: 501,
+  });
+  assert.equal(negativeMarginPool.appliedShare, 0.2);
+  assert.equal(negativeMarginPool.contributorPoolEur, 0);
+
+  const negativeBreakdown = calculateContributorPoolBreakdown({
+    netSubscriptionRevenueEur: 100,
+    actualStripeFeesEur: 15,
+    storageCostEur: 70,
+    cdnEgressCostEur: 45,
+    activePaidSubscribers: 500,
+  });
+  assert.equal(negativeBreakdown.grossMarginEur, -30);
+  assert.equal(negativeBreakdown.appliedShare, 0.15);
+  assert.equal(negativeBreakdown.contributorPoolEur, 0);
+  assert.equal(negativeBreakdown.isPayoutEligible, false);
 });

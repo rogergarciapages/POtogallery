@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  MARKETPLACE_MIN_PRICE_CENTS,
+  MARKETPLACE_MIN_PRICE_EUR,
+} from "./plans.js";
 
 export const GearCategorySchema = z.enum([
   "camera",
@@ -98,6 +102,18 @@ export const GearSaleInfoSchema = z.object({
   locationCity: z.string().max(120).optional(),
   acceptsEscrow: z.boolean().default(true),
   escrowFeePercent: z.number().min(0).max(15).default(3.5),
+}).superRefine((sale, ctx) => {
+  if (
+    sale.forSale &&
+    sale.priceCents !== undefined &&
+    sale.priceCents < MARKETPLACE_MIN_PRICE_CENTS
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["priceCents"],
+      message: `El precio mínimo publicable en el marketplace es de ${MARKETPLACE_MIN_PRICE_EUR} €.`,
+    });
+  }
 });
 export type GearSaleInfo = z.infer<typeof GearSaleInfoSchema>;
 

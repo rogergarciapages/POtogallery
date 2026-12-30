@@ -8,6 +8,7 @@ import {
   LANDING_HERO_TRIP,
 } from "@/features/landing/landing-showcase";
 import { MarketplaceShowcaseSection } from "@/features/landing/MarketplaceShowcaseSection";
+import { PlansCatalogTable } from "@/features/monetization/PlansCatalogTable";
 
 interface LandingPageProps {
   isAuthenticated: boolean;
@@ -95,6 +96,18 @@ export function LandingPage({
 
         {/* 3. MARKETPLACE FOTOGRÁFICO INTEGRADO EN GALERÍAS Y VIAJES */}
         <MarketplaceShowcaseSection />
+
+        {/* 3B. PLANES CLAROS Y 100 PLAZAS DE FUNDADOR */}
+        <section
+          id="planes"
+          aria-label="Planes y cuotas transparentes"
+          className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-20"
+        >
+          <PlansCatalogTable
+            isAuthenticated={isAuthenticated}
+            founderSlotsClaimed={14}
+          />
+        </section>
 
         {/* 4. CIERRE MINIMALISTA */}
         <section

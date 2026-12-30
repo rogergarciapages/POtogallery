@@ -1,6 +1,7 @@
 export * from "./storage.js";
 export * from "./quotas.js";
 export * from "./quota-scaling.js";
+export * from "./plans.js";
 export * from "./monetization.js";
 export * from "./transparency.js";
 export * from "./gear.js";

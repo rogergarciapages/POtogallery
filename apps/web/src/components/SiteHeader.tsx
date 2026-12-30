@@ -56,6 +56,12 @@ export function SiteHeader({
                 Transparencia
               </Link>
               <Link
+                href="/admin"
+                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 lg:inline"
+              >
+                Admin
+              </Link>
+              <Link
                 href="/account"
                 className="inline-flex items-center gap-2 text-sm text-stone-600 transition-colors hover:text-stone-900"
                 title={userLabel ?? "Cuenta"}

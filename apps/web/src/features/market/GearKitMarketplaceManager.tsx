@@ -3,6 +3,8 @@
 import {
   GEAR_CATEGORY_LABELS,
   GEAR_CONDITION_LABELS,
+  MARKETPLACE_MIN_PRICE_CENTS,
+  MARKETPLACE_MIN_PRICE_EUR,
   formatCurrencyCents,
   formatGearLabel,
   parseGearItem,
@@ -332,9 +334,9 @@ export function GearKitMarketplaceManager({
         ? Math.round(priceFloat * 100)
         : undefined;
 
-    if (forSale && !priceCents) {
+    if (forSale && (!priceCents || priceCents < MARKETPLACE_MIN_PRICE_CENTS)) {
       setGearError(
-        "Indica un precio válido mayor que 0 para publicar el artículo a la venta.",
+        `El precio mínimo publicable en el marketplace es de ${MARKETPLACE_MIN_PRICE_EUR} €.`,
       );
       return;
     }
