@@ -1,7 +1,14 @@
 "use client";
 
 import type { Album, MediaAsset, Trip } from "@potoalbum/album-schema";
-import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Maximize2,
+  Rows3,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 interface HeroGalleryPreviewProps {
@@ -9,12 +16,111 @@ interface HeroGalleryPreviewProps {
   album: Album;
 }
 
+type PreviewLayoutMode = "bento" | "mosaic";
+
+interface GalleryFrameProps {
+  asset: MediaAsset;
+  index: number;
+  onOpen: (index: number) => void;
+  frameClassName?: string;
+  imgClassName?: string;
+  priority?: boolean;
+  captionVariant?: "overlay" | "below";
+}
+
+function GalleryFrame({
+  asset,
+  index,
+  onOpen,
+  frameClassName = "",
+  imgClassName = "",
+  priority = false,
+  captionVariant = "overlay",
+}: GalleryFrameProps) {
+  return (
+    <figure className="h-full w-full">
+      <button
+        type="button"
+        onClick={() => onOpen(index)}
+        aria-label={`Abrir "${asset.caption ?? asset.alt}" a pantalla completa`}
+        className={`group relative block h-full w-full cursor-pointer overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] text-left shadow-xs transition-shadow duration-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--hl-ring)] ${
+          captionVariant === "below" ? "p-2" : ""
+        }`}
+      >
+        <div
+          className={`relative w-full overflow-hidden bg-[var(--surface-subtle)] ${
+            captionVariant === "below" ? "rounded-xl" : "h-full"
+          } ${frameClassName}`}
+        >
+          <img
+            src={asset.previewUrl}
+            alt={asset.alt}
+            width={asset.width}
+            height={asset.height}
+            fetchPriority={priority ? "high" : undefined}
+            loading={priority ? undefined : "lazy"}
+            className={`h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none group-hover:scale-[1.02] ${imgClassName}`}
+          />
+
+          {captionVariant === "overlay" && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/65 via-black/25 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
+              />
+              <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-4 py-3.5 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium drop-shadow-xs">
+                    {asset.caption}
+                  </p>
+                  {asset.locationLabel && (
+                    <p className="truncate text-[11px] text-white/80">
+                      {asset.locationLabel}
+                    </p>
+                  )}
+                </div>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm">
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </figcaption>
+            </>
+          )}
+
+          {captionVariant === "below" && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+              <Maximize2 className="h-3 w-3" />
+            </span>
+          )}
+        </div>
+
+        {captionVariant === "below" && (
+          <figcaption className="mt-2.5 flex items-baseline justify-between gap-3 px-1.5 pb-1">
+            <span className="truncate text-xs font-medium text-stone-900">
+              {asset.caption}
+            </span>
+            {asset.locationLabel && (
+              <span className="shrink-0 text-[11px] text-stone-500">
+                {asset.locationLabel}
+              </span>
+            )}
+          </figcaption>
+        )}
+      </button>
+    </figure>
+  );
+}
+
 /**
- * Serene, gallery-first visual preview of a Trip & Album with zero technical overlays.
- * Clicking any photograph opens a clean full-screen native <dialog> lightbox.
+ * Serene, photography-first gallery preview showcasing all 12 curated photographs
+ * in an editorial mix of Full-Width panoramas, Bento blocks, and Mosaic pairs,
+ * plus an instant switch to natural-aspect Mosaic mode and a native <dialog> lightbox.
  */
 export function HeroGalleryPreview({ trip, album }: HeroGalleryPreviewProps) {
   const assets = album.assets;
+  const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>("bento");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const titleId = useId();
@@ -108,139 +214,207 @@ export function HeroGalleryPreview({ trip, album }: HeroGalleryPreviewProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, showNext, showPrev]);
 
-  const primary = assets[0];
-  const secondary = assets.slice(1, 4);
-
-  if (!primary) return null;
+  if (assets.length === 0) return null;
 
   return (
-    <div className="mt-16 sm:mt-20">
-      {/* Quiet trip header above the photography — zero technical jargon */}
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+    <div className="mt-14 sm:mt-20">
+      {/* Quiet gallery header + Bento / Mosaic switcher */}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-[family-name:var(--font-serif)] text-2xl text-stone-900">
+          <p className="font-[family-name:var(--font-serif)] text-2xl text-stone-900 sm:text-3xl">
             {trip.title}
           </p>
-          <p className="mt-0.5 text-xs text-stone-500">
-            {trip.destination} · {album.title} · {assets.length} fotografías
+          <p className="mt-1 text-xs text-stone-500">
+            {trip.destination} · {assets.length} fotografías · Pulsa cualquier
+            imagen para abrir a pantalla completa
           </p>
         </div>
-        <p className="text-xs text-stone-500">
-          Pulsa cualquier fotografía para abrir el visor a pantalla completa
-        </p>
-      </div>
 
-      {/* Serene gallery composition — absolute priority for photography */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <figure className="lg:col-span-7">
+        <div
+          role="group"
+          aria-label="Cambiar composición de la galería"
+          className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] p-1 text-xs"
+        >
           <button
             type="button"
-            onClick={() => openViewer(0)}
-            className="group relative block w-full cursor-pointer overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-2.5 text-left shadow-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--hl-ring)]"
-            aria-label={`Abrir "${primary.caption ?? primary.alt}" a pantalla completa`}
+            aria-pressed={layoutMode === "bento"}
+            onClick={() => setLayoutMode("bento")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)] ${
+              layoutMode === "bento"
+                ? "hl-p2"
+                : "text-stone-600 hover:text-stone-900"
+            }`}
           >
-            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
-              <img
-                src={primary.previewUrl}
-                alt={primary.alt}
-                width={primary.width}
-                height={primary.height}
-                fetchPriority="high"
-                className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.015]"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <figcaption className="mt-3 flex items-baseline justify-between gap-4 px-1.5 pb-1">
-              <span className="text-sm font-medium text-stone-900">
-                {primary.caption}
-              </span>
-              <span className="shrink-0 text-xs text-stone-500">
-                {primary.locationLabel}
-              </span>
-            </figcaption>
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Bento editorial</span>
           </button>
-        </figure>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-          {secondary.slice(0, 2).map((asset, idx) => {
-            const realIndex = idx + 1;
-            return (
-              <figure key={asset.id}>
-                <button
-                  type="button"
-                  onClick={() => openViewer(realIndex)}
-                  className="group relative block w-full cursor-pointer overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-2.5 text-left shadow-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--hl-ring)]"
-                  aria-label={`Abrir "${asset.caption ?? asset.alt}" a pantalla completa`}
-                >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
-                    <img
-                      src={asset.previewUrl}
-                      alt={asset.alt}
-                      width={asset.width}
-                      height={asset.height}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.015]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
-                    >
-                      <Maximize2 className="h-3 w-3" />
-                    </span>
-                  </div>
-                  <figcaption className="mt-2.5 flex items-baseline justify-between gap-3 px-1.5 pb-0.5">
-                    <span className="truncate text-xs font-medium text-stone-800">
-                      {asset.caption}
-                    </span>
-                    <span className="shrink-0 text-[11px] text-stone-500">
-                      {asset.locationLabel}
-                    </span>
-                  </figcaption>
-                </button>
-              </figure>
-            );
-          })}
+          <button
+            type="button"
+            aria-pressed={layoutMode === "mosaic"}
+            onClick={() => setLayoutMode("mosaic")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)] ${
+              layoutMode === "mosaic"
+                ? "hl-p2"
+                : "text-stone-600 hover:text-stone-900"
+            }`}
+          >
+            <Rows3 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Mosaico</span>
+          </button>
         </div>
+      </div>
 
-        {/* Fourth quiet horizontal frame completing the trip rhythm */}
-        {secondary[2] && (
-          <figure className="lg:col-span-12">
-            <button
-              type="button"
-              onClick={() => openViewer(3)}
-              className="group relative grid w-full cursor-pointer grid-cols-1 items-center gap-5 overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-2.5 text-left shadow-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--hl-ring)] sm:grid-cols-12"
-              aria-label={`Abrir "${secondary[2].caption ?? secondary[2].alt}" a pantalla completa`}
-            >
-              <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-[var(--surface-subtle)] sm:col-span-8">
-                <img
-                  src={secondary[2].previewUrl}
-                  alt={secondary[2].alt}
-                  width={secondary[2].width}
-                  height={secondary[2].height}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-[1.015]"
+      {layoutMode === "bento" ? (
+        /* CURATED EDITORIAL BENTO: Full-width panoramas + Bento asymmetry + Mosaic closing pair */
+        <div className="space-y-4 sm:space-y-5">
+          {/* ROW 1: Full-Width Hero Opener (01 Vestrahorn · 16:9 wide color) */}
+          {assets[0] && (
+            <GalleryFrame
+              asset={assets[0]}
+              index={0}
+              onOpen={openViewer}
+              priority
+              frameClassName="aspect-[16/9]"
+              imgClassName="object-center"
+            />
+          )}
+
+          {/* ROW 2: Nordic Bento Trio — 6 (Wide Kallur) + 3 (Tall Kirkjufell Ice) + 3 (Tall Faroe Cliffs) */}
+          {assets[1] && assets[2] && assets[3] && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-12">
+              <div className="sm:col-span-2 lg:col-span-6 lg:h-[400px]">
+                <GalleryFrame
+                  asset={assets[1]}
+                  index={1}
+                  onOpen={openViewer}
+                  frameClassName="aspect-[16/10] lg:aspect-auto lg:h-full"
+                  imgClassName="object-center"
                 />
               </div>
-              <figcaption className="px-3 pb-2 sm:col-span-4 sm:px-4 sm:pb-0">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-stone-500">
-                  {secondary[2].locationLabel}
-                </p>
-                <p className="mt-2 font-[family-name:var(--font-serif)] text-2xl leading-snug text-stone-900">
-                  {secondary[2].caption}
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-stone-500">
-                  {trip.summary}
-                </p>
-              </figcaption>
-            </button>
-          </figure>
-        )}
-      </div>
+              <div className="lg:col-span-3 lg:h-[400px]">
+                <GalleryFrame
+                  asset={assets[2]}
+                  index={2}
+                  onOpen={openViewer}
+                  frameClassName="aspect-[3/4] lg:aspect-auto lg:h-full"
+                  imgClassName="object-center"
+                />
+              </div>
+              <div className="lg:col-span-3 lg:h-[400px]">
+                <GalleryFrame
+                  asset={assets[3]}
+                  index={3}
+                  onOpen={openViewer}
+                  frameClassName="aspect-[3/4] lg:aspect-auto lg:h-full"
+                  imgClassName="object-[50%_70%]"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* ROW 3: Full-Width Ultra-Panoramic XPan Bridge (05 Desert Post at Twilight · 3:1) */}
+          {assets[4] && (
+            <GalleryFrame
+              asset={assets[4]}
+              index={4}
+              onOpen={openViewer}
+              frameClassName="aspect-[16/9] sm:aspect-[21/8] lg:aspect-[3/1]"
+              imgClassName="object-center"
+            />
+          )}
+
+          {/* ROW 4: Monochrome Street Bento — 5 (Tall Bamboo Canopy) + 7 (Steam Portrait over Blinds + Rain Match) */}
+          {assets[5] && assets[6] && assets[7] && assets[8] && (
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12 lg:items-stretch">
+              <div className="lg:col-span-5">
+                <GalleryFrame
+                  asset={assets[5]}
+                  index={5}
+                  onOpen={openViewer}
+                  frameClassName="aspect-[2/3] lg:aspect-auto lg:h-full lg:min-h-[580px]"
+                  imgClassName="object-center"
+                />
+              </div>
+
+              <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
+                <div className="flex-1">
+                  <GalleryFrame
+                    asset={assets[6]}
+                    index={6}
+                    onOpen={openViewer}
+                    frameClassName="aspect-[16/10] lg:h-[340px]"
+                    imgClassName="object-[50%_22%]"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+                  <GalleryFrame
+                    asset={assets[7]}
+                    index={7}
+                    onOpen={openViewer}
+                    frameClassName="aspect-[3/2] lg:h-[225px]"
+                    imgClassName="object-center"
+                  />
+                  <GalleryFrame
+                    asset={assets[8]}
+                    index={8}
+                    onOpen={openViewer}
+                    frameClassName="aspect-[3/2] lg:h-[225px]"
+                    imgClassName="object-center"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ROW 5: Full-Width Street Cinema Panorama (10 Window Mannequins · 2.28:1) */}
+          {assets[9] && (
+            <GalleryFrame
+              asset={assets[9]}
+              index={9}
+              onOpen={openViewer}
+              frameClassName="aspect-[16/9] sm:aspect-[21/9]"
+              imgClassName="object-center"
+            />
+          )}
+
+          {/* ROW 6: Quiet Mosaic Duo Closer (11 Night Beetle + 12 Meadow Pole · matching 4:3 B&W) */}
+          {assets[10] && assets[11] && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+              <GalleryFrame
+                asset={assets[10]}
+                index={10}
+                onOpen={openViewer}
+                captionVariant="below"
+                frameClassName="aspect-[4/3]"
+                imgClassName="object-center"
+              />
+              <GalleryFrame
+                asset={assets[11]}
+                index={11}
+                onOpen={openViewer}
+                captionVariant="below"
+                frameClassName="aspect-[4/3]"
+                imgClassName="object-center"
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        /* MOSAIC MODE: Natural-aspect multi-column masonry preserving every frame uncut */
+        <div className="columns-1 gap-4 space-y-4 sm:columns-2 sm:gap-5 sm:space-y-5 lg:columns-3">
+          {assets.map((asset, index) => (
+            <div key={asset.id} className="break-inside-avoid">
+              <GalleryFrame
+                asset={asset}
+                index={index}
+                onOpen={openViewer}
+                captionVariant="below"
+                imgClassName="h-auto w-full object-contain"
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Clean Full-Screen Native <dialog> Lightbox */}
       <dialog
@@ -253,18 +427,18 @@ export function HeroGalleryPreview({ trip, album }: HeroGalleryPreviewProps) {
           }
           setActiveIndex(null);
         }}
-        className="m-auto max-h-[94dvh] w-[min(96vw,1080px)] overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-2xl"
+        className="m-auto max-h-[94dvh] w-[min(96vw,1120px)] overflow-hidden rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-0 text-[var(--ink)] shadow-2xl"
       >
         {activeAsset && (
           <div className="flex flex-col">
             <div className="flex items-center justify-between gap-4 border-b border-[var(--hairline)] px-5 py-3.5">
               <div className="min-w-0">
-                <h1
+                <h2
                   id={titleId}
                   className="truncate font-[family-name:var(--font-serif)] text-lg text-stone-900 sm:text-xl"
                 >
                   {activeAsset.caption ?? activeAsset.alt}
-                </h1>
+                </h2>
                 <p className="text-xs text-stone-500">
                   {trip.title} · {activeAsset.locationLabel} ·{" "}
                   {(activeIndex ?? 0) + 1} / {assets.length}
@@ -299,13 +473,13 @@ export function HeroGalleryPreview({ trip, album }: HeroGalleryPreviewProps) {
               </div>
             </div>
 
-            <div className="flex max-h-[76dvh] items-center justify-center bg-black/95 p-4 sm:p-8">
+            <div className="flex max-h-[78dvh] items-center justify-center bg-black/95 p-4 sm:p-8">
               <img
                 src={activeAsset.previewUrl}
                 alt={activeAsset.alt}
                 width={activeAsset.width}
                 height={activeAsset.height}
-                className="max-h-[68dvh] w-auto max-w-full rounded-xl object-contain"
+                className="max-h-[70dvh] w-auto max-w-full rounded-xl object-contain"
               />
             </div>
           </div>
