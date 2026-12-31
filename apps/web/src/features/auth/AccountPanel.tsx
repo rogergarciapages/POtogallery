@@ -17,6 +17,7 @@ import {
   Camera,
   Check,
   Crown,
+  ExternalLink,
   GitBranch,
   Globe2,
   ImagePlus,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Unlink,
   User,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -38,6 +40,7 @@ import {
   type FormEvent,
 } from "react";
 import { AwsRegionSelector } from "@/components/AwsRegionSelector";
+import { GitHubIcon } from "@/components/GitHubIcon";
 import { ThemePreferenceControl } from "@/components/ThemeToggle";
 import { GitProWalkthrough } from "@/features/git";
 import { EscrowOrdersSection } from "@/features/market/EscrowOrdersSection";
@@ -47,6 +50,7 @@ import { PremiumUpgradeModal } from "@/features/monetization/PremiumUpgradeModal
 import {
   formatProviderName,
   type DetectedOAuthAvatar,
+  type GitHubAccountDetails,
 } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/client";
 
@@ -56,6 +60,7 @@ interface AccountPanelProps {
   email: string;
   initialProfile: UserProfile;
   detectedOAuth: DetectedOAuthAvatar;
+  initialGithubAccount?: GitHubAccountDetails;
   initialAddresses: ShippingAddress[];
   initialOrders: EscrowOrder[];
   initialGitTokens?: GitAccessTokenSummary[];
@@ -64,10 +69,35 @@ interface AccountPanelProps {
   initialTab?: AccountTab;
 }
 
+const DEFAULT_DISCONNECTED_GITHUB: GitHubAccountDetails = {
+  connected: false,
+  identityId: null,
+  username: null,
+  fullName: null,
+  email: null,
+  avatarUrl: null,
+  profileUrl: null,
+  connectedAt: null,
+  lastSignInAt: null,
+  canUnlink: false,
+};
+
+function formatShortDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("es-ES", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}
+
 export function AccountPanel({
   email,
   initialProfile,
   detectedOAuth,
+  initialGithubAccount = DEFAULT_DISCONNECTED_GITHUB,
   initialAddresses,
   initialOrders,
   initialGitTokens = [],
@@ -124,6 +154,67 @@ export function AccountPanel({
   const [awsRegionFeedback, setAwsRegionFeedback] = useState<string | null>(
     null,
   );
+
+  // GitHub connected account state & linking/unlinking handlers
+  const [githubAccount, setGithubAccount] =
+    useState<GitHubAccountDetails>(initialGithubAccount);
+  const [githubActionLoading, setGithubActionLoading] = useState(false);
+  const [githubFeedback, setGithubFeedback] = useState<string | null>(null);
+  const [githubError, setGithubError] = useState<string | null>(null);
+
+  const handleLinkGithub = async () => {
+    setGithubActionLoading(true);
+    setGithubError(null);
+    setGithubFeedback(null);
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=/account`;
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "github",
+        options: { redirectTo },
+      });
+      if (error) {
+        setGithubError(
+          error.message ||
+            "No se pudo vincular GitHub. Verifica que el proveedor GitHub y el enlace manual estén activados en Supabase Auth.",
+        );
+        setGithubActionLoading(false);
+      }
+    } catch {
+      setGithubError("Error de conexión al vincular tu cuenta de GitHub.");
+      setGithubActionLoading(false);
+    }
+  };
+
+  const handleUnlinkGithub = async () => {
+    if (!githubAccount.canUnlink) return;
+    setGithubActionLoading(true);
+    setGithubError(null);
+    setGithubFeedback(null);
+    try {
+      const supabase = createClient();
+      const { data: userData } = await supabase.auth.getUser();
+      const githubIdentity = userData.user?.identities?.find(
+        (id) => id.provider?.toLowerCase() === "github",
+      );
+      if (!githubIdentity) {
+        setGithubAccount(DEFAULT_DISCONNECTED_GITHUB);
+        return;
+      }
+      const { error } = await supabase.auth.unlinkIdentity(githubIdentity);
+      if (error) {
+        setGithubError(
+          error.message || "No se pudo desvincular la cuenta de GitHub.",
+        );
+        return;
+      }
+      setGithubAccount(DEFAULT_DISCONNECTED_GITHUB);
+      setGithubFeedback("Cuenta de GitHub desvinculada correctamente.");
+      router.refresh();
+    } finally {
+      setGithubActionLoading(false);
+    }
+  };
 
   const handleAwsRegionChange = async (nextRegion: AwsRegionCode) => {
     setPreferredAwsRegion(nextRegion);
@@ -713,6 +804,165 @@ export function AccountPanel({
           </button>
         </div>
       </form>
+
+      {/* SECTION 2A: Connected GitHub Account Details */}
+      <section
+        aria-labelledby="github-account-heading"
+        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)] text-stone-900">
+              <GitHubIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  id="github-account-heading"
+                  className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+                >
+                  Cuenta de GitHub
+                </h2>
+                {githubAccount.connected ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-900">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    <span>Conectada</span>
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                    Sin vincular
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                {githubAccount.connected
+                  ? "Tu identidad de GitHub está vinculada para iniciar sesión en 1 clic y sincronizar tus galerías."
+                  : "Conecta tu cuenta de GitHub para entrar en 1 clic, heredar tu foto de perfil y enlazar tu flujo Git Pro."}
+              </p>
+            </div>
+          </div>
+
+          {!githubAccount.connected ? (
+            <button
+              type="button"
+              disabled={githubActionLoading}
+              onClick={() => void handleLinkGithub()}
+              className="hl-p1 inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold disabled:opacity-60"
+            >
+              {githubActionLoading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <GitHubIcon className="h-3.5 w-3.5" />
+              )}
+              <span>Conectar con GitHub</span>
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("git")}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--canvas)] px-3.5 py-2 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400"
+              >
+                <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Abrir Git Pro</span>
+              </button>
+              {githubAccount.canUnlink && (
+                <button
+                  type="button"
+                  disabled={githubActionLoading}
+                  onClick={() => void handleUnlinkGithub()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60"
+                >
+                  {githubActionLoading ? (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Unlink className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>Desvincular</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {githubAccount.connected && (
+          <div className="mt-5 flex flex-col justify-between gap-4 rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)] p-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3.5">
+              {githubAccount.avatarUrl ? (
+                <img
+                  src={githubAccount.avatarUrl}
+                  alt={githubAccount.username ?? "Avatar de GitHub"}
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 rounded-full border border-[var(--hairline)] object-cover"
+                />
+              ) : (
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] text-stone-700">
+                  <GitHubIcon className="h-5 w-5" />
+                </span>
+              )}
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-semibold text-stone-900">
+                    {githubAccount.username
+                      ? `@${githubAccount.username}`
+                      : githubAccount.fullName || "Cuenta de GitHub"}
+                  </p>
+                  {githubAccount.profileUrl && (
+                    <a
+                      href={githubAccount.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-stone-600 underline decoration-stone-300 underline-offset-4 hover:text-stone-900"
+                    >
+                      <span>github.com/{githubAccount.username}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-stone-500">
+                  {[
+                    githubAccount.fullName,
+                    githubAccount.email,
+                    formatShortDate(githubAccount.connectedAt)
+                      ? `Conectada el ${formatShortDate(githubAccount.connectedAt)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+
+            {!githubAccount.canUnlink && (
+              <span className="text-[11px] text-stone-500">
+                Método principal de inicio de sesión
+              </span>
+            )}
+          </div>
+        )}
+
+        {githubError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+          >
+            {githubError}
+          </p>
+        )}
+        {githubFeedback && (
+          <p
+            role="status"
+            className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900"
+          >
+            {githubFeedback}
+          </p>
+        )}
+      </section>
 
       {/* SECTION 2B: Global Interface Appearance (System / Light / Dark) */}
       <section

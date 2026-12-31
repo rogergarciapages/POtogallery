@@ -11,7 +11,10 @@ import {
   type GitAccessTokenRow,
   type GitSyncCommitRow,
 } from "@/lib/git/sync-auth";
-import { extractOAuthAvatarFromUser } from "@/lib/supabase/avatar";
+import {
+  extractGitHubAccountFromUser,
+  extractOAuthAvatarFromUser,
+} from "@/lib/supabase/avatar";
 import {
   mapEscrowOrderRow,
   mapGearListingRow,
@@ -92,6 +95,7 @@ export default async function AccountPage({
   ]);
 
   const detectedOAuth = extractOAuthAvatarFromUser(user);
+  const githubAccount = extractGitHubAccountFromUser(user);
   const nowIso = new Date().toISOString();
 
   const baseProfile = profileRes.data
@@ -183,6 +187,7 @@ export default async function AccountPage({
         email={user.email ?? ""}
         initialProfile={profile}
         detectedOAuth={detectedOAuth}
+        initialGithubAccount={githubAccount}
         initialAddresses={addresses}
         initialOrders={orders}
         initialGitTokens={gitTokens}
