@@ -5,6 +5,12 @@ import {
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AccountPanel } from "@/features/auth/AccountPanel";
+import {
+  mapGitCommitRow,
+  mapGitTokenRow,
+  type GitAccessTokenRow,
+  type GitSyncCommitRow,
+} from "@/lib/git/sync-auth";
 import { extractOAuthAvatarFromUser } from "@/lib/supabase/avatar";
 import {
   mapEscrowOrderRow,
@@ -33,7 +39,8 @@ export default async function AccountPage({
   const initialTab =
     params.tab === "gear" ||
     params.tab === "orders" ||
-    params.tab === "addresses"
+    params.tab === "addresses" ||
+    params.tab === "git"
       ? params.tab
       : "profile";
 
@@ -46,7 +53,14 @@ export default async function AccountPage({
     redirect("/login?next=/account");
   }
 
-  const [profileRes, listingsRes, addressesRes, ordersRes] = await Promise.all([
+  const [
+    profileRes,
+    listingsRes,
+    addressesRes,
+    ordersRes,
+    gitTokensRes,
+    gitCommitsRes,
+  ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
       .from("gear_listings")
@@ -64,6 +78,17 @@ export default async function AccountPage({
       .select("*")
       .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("git_access_tokens")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("git_sync_commits")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(25),
   ]);
 
   const detectedOAuth = extractOAuthAvatarFromUser(user);
@@ -133,6 +158,13 @@ export default async function AccountPage({
   const orders = ((ordersRes.data ?? []) as EscrowOrderRow[]).map(
     mapEscrowOrderRow,
   );
+  const gitTokens = ((gitTokensRes.data ?? []) as GitAccessTokenRow[]).map(
+    mapGitTokenRow,
+  );
+  const gitCommits = ((gitCommitsRes.data ?? []) as GitSyncCommitRow[]).map(
+    mapGitCommitRow,
+  );
+  const headlessCliReady = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   const isPremium = isUserPremiumActive({
     tier: profile.subscriptionTier,
@@ -153,6 +185,9 @@ export default async function AccountPage({
         detectedOAuth={detectedOAuth}
         initialAddresses={addresses}
         initialOrders={orders}
+        initialGitTokens={gitTokens}
+        initialGitCommits={gitCommits}
+        headlessCliReady={headlessCliReady}
         initialTab={initialTab}
       />
     </div>

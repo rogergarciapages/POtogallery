@@ -403,6 +403,19 @@ export function AdvancedModeReveal() {
                     <code>{GIT_WORKFLOW_SNIPPET}</code>
                   </pre>
                 </div>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 text-xs">
+                  <span className="text-stone-500">
+                    CLI sin dependencias + GitHub Actions + Dry-run
+                  </span>
+                  <Link
+                    href="/account?tab=git"
+                    className="inline-flex items-center gap-1.5 font-semibold text-stone-900 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)]"
+                  >
+                    <span>Configurar token y guía Git Pro</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </article>
 
               {/* Block D: Extensibility & Contributor Rewards */}

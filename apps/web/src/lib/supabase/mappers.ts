@@ -598,6 +598,7 @@ export function computeUserDashboardStats(params: {
   trips: Trip[];
   memories: MediaAsset[];
   storeItemsCount?: number;
+  gitCommitsCount?: number;
   isPremium?: boolean;
 }): UserDashboardStats {
   const totalStoredBytes = params.memories.reduce(
@@ -683,7 +684,7 @@ export function computeUserDashboardStats(params: {
       {
         category: "git_pro",
         label: QUOTA_CATEGORY_LABELS.git_pro,
-        used: 0,
+        used: params.gitCommitsCount ?? 0,
         limit: 100,
         unit: "commits",
         revenueLedgerWeight: 0.1,

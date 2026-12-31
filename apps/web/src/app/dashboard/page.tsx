@@ -43,6 +43,7 @@ export default async function DashboardPage() {
     storeListingsRes,
     activeOrdersRes,
     quotaOrdersRes,
+    gitCommitsCountRes,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -83,6 +84,10 @@ export default async function DashboardPage() {
       .eq("payment_status", "paid")
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase
+      .from("git_sync_commits")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
   ]);
 
   const recentQuotaOrders = (
@@ -120,6 +125,7 @@ export default async function DashboardPage() {
     trips,
     memories,
     storeItemsCount: (storeListingsRes.data ?? []).length,
+    gitCommitsCount: gitCommitsCountRes.count ?? 0,
     isPremium,
   });
 

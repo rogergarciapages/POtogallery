@@ -7,6 +7,8 @@ import {
   resolveEffectiveAvatarUrl,
   type AwsRegionCode,
   type EscrowOrder,
+  type GitAccessTokenSummary,
+  type GitSyncCommitRecord,
   type ShippingAddress,
   type UserProfile,
   type UserSubscriptionState,
@@ -15,6 +17,7 @@ import {
   Camera,
   Check,
   Crown,
+  GitBranch,
   Globe2,
   ImagePlus,
   Loader2,
@@ -36,6 +39,7 @@ import {
 } from "react";
 import { AwsRegionSelector } from "@/components/AwsRegionSelector";
 import { ThemePreferenceControl } from "@/components/ThemeToggle";
+import { GitProWalkthrough } from "@/features/git";
 import { EscrowOrdersSection } from "@/features/market/EscrowOrdersSection";
 import { GearKitMarketplaceManager } from "@/features/market/GearKitMarketplaceManager";
 import { ShippingAddressesSection } from "@/features/market/ShippingAddressesSection";
@@ -46,7 +50,7 @@ import {
 } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/client";
 
-export type AccountTab = "profile" | "gear" | "orders" | "addresses";
+export type AccountTab = "profile" | "gear" | "orders" | "addresses" | "git";
 
 interface AccountPanelProps {
   email: string;
@@ -54,6 +58,9 @@ interface AccountPanelProps {
   detectedOAuth: DetectedOAuthAvatar;
   initialAddresses: ShippingAddress[];
   initialOrders: EscrowOrder[];
+  initialGitTokens?: GitAccessTokenSummary[];
+  initialGitCommits?: GitSyncCommitRecord[];
+  headlessCliReady?: boolean;
   initialTab?: AccountTab;
 }
 
@@ -63,6 +70,9 @@ export function AccountPanel({
   detectedOAuth,
   initialAddresses,
   initialOrders,
+  initialGitTokens = [],
+  initialGitCommits = [],
+  headlessCliReady = false,
   initialTab = "profile",
 }: AccountPanelProps) {
   const router = useRouter();
@@ -408,6 +418,12 @@ export function AccountPanel({
               label: "Direcciones",
               Icon: MapPin,
               badge: initialAddresses.length,
+            },
+            {
+              id: "git",
+              label: "Git Pro",
+              Icon: GitBranch,
+              badge: initialGitCommits.length,
             },
           ] as const
         ).map(({ id, label, Icon, badge }) => {
@@ -863,6 +879,15 @@ export function AccountPanel({
             initialAddresses={initialAddresses}
           />
         </section>
+      )}
+
+      {/* TAB 5: Git Pro Tokens, Walkthrough & Commit History */}
+      {activeTab === "git" && (
+        <GitProWalkthrough
+          initialTokens={initialGitTokens}
+          initialCommits={initialGitCommits}
+          headlessCliReady={headlessCliReady}
+        />
       )}
     </div>
   );

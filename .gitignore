@@ -31,5 +31,7 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local agent governance
+# Local agent governance, business strategy & technical logic
 AGENTS.md
+BUSINESS.md
+LOGIC.md

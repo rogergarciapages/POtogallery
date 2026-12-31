@@ -14,6 +14,8 @@ import {
   DEFAULT_GALLERY_RETENTION_DAYS,
   FOUNDER_SLOTS_TOTAL,
   FREE_ACCOUNT_STORAGE_CAP_BYTES,
+  GIT_ENABLED_PLAN_IDS,
+  GIT_TOKEN_PREFIX,
   MARKETING_CAMPAIGN_TEMPLATES,
   MARKETPLACE_MIN_PRICE_CENTS,
   MARKETPLACE_MIN_PRICE_EUR,
@@ -34,6 +36,7 @@ import {
   getAwsBucketNameForRegion,
   getAwsRegionSpec,
   isBillingIntervalAllowedForPlan,
+  isGitSyncEnabledForPlan,
   isUserPremiumActive,
   parseAlbum,
   parseAwsScalingResult,
@@ -43,6 +46,10 @@ import {
   parseGalleryProtectionConfig,
   parseGalleryWhiteLabelConfig,
   parseGearList,
+  parseGitCreateTokenRequest,
+  parseGitPresignRequest,
+  parseGitSyncCommitRecord,
+  parseGitSyncManifest,
   parseMarketingCampaigns,
   parseMarketplaceConnectCheckoutRequest,
   parseMarketplaceListing,
@@ -1286,4 +1293,93 @@ test("resolveContributorPoolShare & calculateContributorPoolEur apply tiered 15%
   assert.equal(negativeBreakdown.appliedShare, 0.15);
   assert.equal(negativeBreakdown.contributorPoolEur, 0);
   assert.equal(negativeBreakdown.isPayoutEligible, false);
+});
+
+test("Git Pro sync contracts validate manifests, sha256 presign requests, tokens, and plan gating", () => {
+  assert.equal(GIT_TOKEN_PREFIX, "poto_git_");
+  assert.deepEqual(GIT_ENABLED_PLAN_IDS, ["photographer_git", "studio"]);
+  assert.equal(isGitSyncEnabledForPlan("free"), false);
+  assert.equal(isGitSyncEnabledForPlan("archive"), false);
+  assert.equal(isGitSyncEnabledForPlan("photographer_git"), true);
+  assert.equal(isGitSyncEnabledForPlan("studio"), true);
+
+  const tokenReq = parseGitCreateTokenRequest({
+    name: "MacBook Pro CLI",
+    expiresInDays: 90,
+  });
+  assert.equal(tokenReq.scopes.length, 3);
+
+  const sampleSha =
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+  const presignReq = parseGitPresignRequest({
+    tripSlug: "costa-brava-otono",
+    files: [
+      {
+        filename: "dawn-01.jpg",
+        sha256: sampleSha,
+        bytes: 1_240_000,
+        mimeType: "image/jpeg",
+      },
+    ],
+  });
+  assert.equal(presignReq.files.length, 1);
+
+  // Reject invalid sha256 or non-media mimeType in presign
+  assert.throws(() =>
+    parseGitPresignRequest({
+      tripSlug: "costa-brava-otono",
+      files: [
+        {
+          filename: "secret.txt",
+          sha256: "not-a-sha256",
+          bytes: 120,
+          mimeType: "text/plain",
+        },
+      ],
+    }),
+  );
+
+  const manifest = parseGitSyncManifest({
+    tripSlug: "costa-brava-otono",
+    tripTitle: "Costa Brava en otoño",
+    branch: "trip/costa-brava-otono",
+    commitSha: "a1b2c3d4e5f6",
+    commitMessage: "feat(trip): añadir selección Costa Brava",
+    assets: [
+      {
+        filename: "dawn-01.jpg",
+        sha256: sampleSha,
+        bytes: 1_240_000,
+        mimeType: "image/jpeg",
+        caption: "Primera luz en Cadaqués",
+      },
+    ],
+    notes: [
+      {
+        filename: "diario.md",
+        body: "# Día 1\nLuz suave en la cala.",
+        kind: "note",
+      },
+    ],
+  });
+  assert.equal(manifest.stripGps, true);
+  assert.equal(manifest.dryRun, false);
+  assert.equal(manifest.assets.length, 1);
+  assert.equal(manifest.notes.length, 1);
+
+  const commitRecord = parseGitSyncCommitRecord({
+    id: "gsc-001",
+    userId: "user-001",
+    tripId: "trip-001",
+    tripSlug: "costa-brava-otono",
+    commitSha: "a1b2c3d4e5f6",
+    branch: "trip/costa-brava-otono",
+    filesAdded: 1,
+    bytesDelta: 1_240_000,
+    source: "cli",
+    status: "synced",
+    createdAt: nowIso,
+  });
+  assert.equal(commitRecord.status, "synced");
 });
