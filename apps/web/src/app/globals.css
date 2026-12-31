@@ -746,6 +746,31 @@
   forced-color-adjust: none;
 }
 
+/* Theme-aware brand logo switching (zero JS flash on SSR & instant Light/Dark/System toggle) */
+.brand-logo-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .brand-logo-light {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"]))
+    .brand-logo-dark {
+    display: block;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"])
+  .brand-logo-light {
+  display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .brand-logo-dark {
+  display: block;
+}
+
 @media (forced-colors: active) {
   .hl-p1,
   .hl-p2 {

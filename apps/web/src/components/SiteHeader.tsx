@@ -20,9 +20,23 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-8">
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
-          className="font-[family-name:var(--font-serif)] text-2xl tracking-tight text-stone-900"
+          aria-label="gitphoto — Inicio"
+          className="inline-flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--hl-ring)]"
         >
-          POtoalbum
+          <img
+            src="/brand/gitphoto-logo-light.svg"
+            alt="gitphoto"
+            width={560}
+            height={106}
+            className="brand-logo-light h-7 w-auto sm:h-8"
+          />
+          <img
+            src="/brand/gitphoto-logo-dark.svg"
+            alt="gitphoto"
+            width={560}
+            height={106}
+            className="brand-logo-dark h-7 w-auto sm:h-8"
+          />
         </Link>
 
         <nav
