@@ -51,13 +51,13 @@ export function AdSenseDashboardSlot({
     if (isPremium || !isLiveAdSense || pushedRef.current) return;
     if (typeof window === "undefined") return;
 
-    const scriptSelector = `script[data-potoalbum-adsense="${ADSENSE_CLIENT_ID}"]`;
+    const scriptSelector = `script[data-gitphoto-adsense="${ADSENSE_CLIENT_ID}"]`;
     if (!document.querySelector(scriptSelector)) {
       const script = document.createElement("script");
       script.async = true;
       script.crossOrigin = "anonymous";
       script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADSENSE_CLIENT_ID)}`;
-      script.dataset.potoalbumAdsense = ADSENSE_CLIENT_ID;
+      script.dataset.gitphotoAdsense = ADSENSE_CLIENT_ID;
       script.onerror = () => setAdLoadFailed(true);
       document.head.appendChild(script);
     }

@@ -367,7 +367,7 @@ export function GalleryHubView({
                 className="font-[family-name:var(--font-serif)] text-xl"
                 style={{ color: appearance.titleColorHex }}
               >
-                POtoalbum
+                gitphoto
               </Link>
             )}
 

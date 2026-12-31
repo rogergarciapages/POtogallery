@@ -32,7 +32,7 @@ export function GalleryPasswordGate({
       protection.accessPassword.trim().length > 0,
   );
 
-  const storageKey = `potoalbum-unlocked-${galleryId}`;
+  const storageKey = `gitphoto-unlocked-${galleryId}`;
   const [unlocked, setUnlocked] = useState(!needsPassword);
   const [input, setInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export function GalleryPasswordGate({
       ? whiteLabel.brandName
       : whiteLabel?.enabled && whiteLabel.hidePlatformBranding
         ? ""
-        : "POtoalbum";
+        : "gitphoto";
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 py-16 text-center">

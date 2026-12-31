@@ -27,7 +27,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Mi cuenta — POtoalbum",
+  title: "Mi cuenta — gitphoto",
 };
 
 export default async function AccountPage({

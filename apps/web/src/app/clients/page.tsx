@@ -31,7 +31,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Clients Hub — POtoalbum",
+  title: "Clients Hub — gitphoto",
   description:
     "Centro de entregas para clientes, eventos, protección con contraseña, white-label y campañas de marketing.",
 };

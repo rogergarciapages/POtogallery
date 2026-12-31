@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Mercado P2P — POtoalbum",
+  title: "Mercado P2P — gitphoto",
   description:
     "Equipo fotográfico de segunda mano entre particulares con protección Escrow y fotos reales tomadas con cada pieza.",
 };

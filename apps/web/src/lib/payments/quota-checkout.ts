@@ -45,7 +45,7 @@ export async function createStripeQuotaSession(params: {
     cancel_url: `${params.origin}/dashboard?quota_cancelled=${params.orderId}`,
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": String(params.amountCents),
-    "line_items[0][price_data][product_data][name]": `POtoalbum AWS · ${params.tripTitle}`,
+    "line_items[0][price_data][product_data][name]": `gitphoto AWS · ${params.tripTitle}`,
     "line_items[0][price_data][product_data][description]": `Ampliación a ${params.newLimitMb} MB y ${params.newRetentionDays} días de retención`,
     "line_items[0][quantity]": "1",
     "metadata[order_id]": params.orderId,
@@ -105,7 +105,7 @@ export async function createStripePremiumSession(params: {
     cancel_url: `${params.origin}/dashboard?premium_cancelled=${params.orderId}`,
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": String(params.amountCents),
-    "line_items[0][price_data][product_data][name]": `POtoalbum Premium Sin Anuncios · ${cycleLabel}`,
+    "line_items[0][price_data][product_data][name]": `gitphoto Premium Sin Anuncios · ${cycleLabel}`,
     "line_items[0][price_data][product_data][description]":
       "0 anuncios en el dashboard, 5 GB por viaje (50 GB globales AWS S3 eu-west-1) y 365 días de retención.",
     "line_items[0][quantity]": "1",
@@ -170,8 +170,8 @@ export function buildCryptoPaymentRequest(params: {
   if (params.method === "bitcoin") {
     const address =
       process.env.CRYPTO_BTC_ADDRESS ||
-      "bc1qpotoalbumvault7x9k2m4n8q5r3t6v0w2y8z";
-    const uri = `bitcoin:${address}?amount=${params.btcAmount}&label=${encodeURIComponent(`POtoalbum ${params.orderCode}`)}`;
+      "bc1qgitphotovault7x9k2m4n8q5r3t6v0w2y8z";
+    const uri = `bitcoin:${address}?amount=${params.btcAmount}&label=${encodeURIComponent(`gitphoto ${params.orderCode}`)}`;
     return {
       method: "bitcoin",
       network: process.env.CRYPTO_BTC_ADDRESS

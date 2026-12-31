@@ -46,7 +46,7 @@ export function GitProWalkthrough({
 }: GitProWalkthroughProps) {
   const [tokens, setTokens] = useState<GitAccessTokenSummary[]>(initialTokens);
   const [commits, setCommits] = useState<GitSyncCommitRecord[]>(initialCommits);
-  const [origin, setOrigin] = useState("http://localhost:3000");
+  const [origin, setOrigin] = useState("https://gitphoto.com");
   const [mode, setMode] = useState<"local_cli" | "github_actions">("local_cli");
 
   // Token creation form
@@ -232,25 +232,25 @@ export function GitProWalkthrough({
 
   const tokenPlaceholder = freshSecretToken ?? "poto_git_TU_TOKEN_AQUI";
 
-  const localCliSnippet = `# 1. Descarga el CLI ligero de POtoalbum (Node 20+, cero dependencias)
-curl -fsSL ${origin}/api/git/script -o .git/potoalbum-sync.mjs
+  const localCliSnippet = `# 1. Descarga el CLI ligero de gitphoto (Node 20+, cero dependencias)
+curl -fsSL ${origin}/api/git/script -o .git/gitphoto-sync.mjs
 
 # 2. Exporta tu token personal (nunca lo subas a Git)
-export POTOALBUM_GIT_TOKEN="${tokenPlaceholder}"
+export GITPHOTO_GIT_TOKEN="${tokenPlaceholder}"
 
 # 3. Prueba sin modificar tu viaje (--dry-run)
-node .git/potoalbum-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug} --dry-run
+node .git/gitphoto-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug} --dry-run
 
 # 4. Sincroniza fotos nuevas (deduplicadas por SHA-256) + notas .md sin GPS
-node .git/potoalbum-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug} --title "Mi viaje"`;
+node .git/gitphoto-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug} --title "Mi viaje"`;
 
   const prePushHookSnippet = `#!/bin/sh
 # Guarda este archivo en .git/hooks/pre-push y dale permisos: chmod +x .git/hooks/pre-push
-if [ -n "$POTOALBUM_GIT_TOKEN" ]; then
-  node .git/potoalbum-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug}
+if [ -n "$GITPHOTO_GIT_TOKEN" ]; then
+  node .git/gitphoto-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug}
 fi`;
 
-  const githubActionSnippet = `name: POtoalbum Git Sync
+  const githubActionSnippet = `name: gitphoto Git Sync
 on:
   push:
     branches: [main, "trip/*"]
@@ -265,13 +265,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Descargar POtoalbum Sync CLI
-        run: curl -fsSL ${origin}/api/git/script -o potoalbum-sync.mjs
-      - name: Sincronizar viaje con POtoalbum (GPS eliminado por defecto)
+      - name: Descargar gitphoto Sync CLI
+        run: curl -fsSL ${origin}/api/git/script -o gitphoto-sync.mjs
+      - name: Sincronizar viaje con gitphoto (GPS eliminado por defecto)
         env:
-          POTOALBUM_GIT_TOKEN: \${{ secrets.POTOALBUM_GIT_TOKEN }}
-          POTOALBUM_API_URL: ${origin}
-        run: node potoalbum-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug}`;
+          GITPHOTO_GIT_TOKEN: \${{ secrets.GITPHOTO_GIT_TOKEN }}
+          GITPHOTO_API_URL: ${origin}
+        run: node gitphoto-sync.mjs --trip ${dryRunSlug} --dir ./albums/${dryRunSlug}`;
 
   const activeTokensCount = tokens.filter((t) => !t.revokedAt).length;
 
@@ -587,7 +587,7 @@ jobs:
                 <p className="text-xs font-semibold text-stone-900">
                   Archivo{" "}
                   <code className="font-mono">
-                    .github/workflows/potoalbum-sync.yml
+                    .github/workflows/gitphoto-sync.yml
                   </code>
                 </p>
                 <button
@@ -617,7 +617,7 @@ jobs:
                 Añade tu token en{" "}
                 <strong>
                   GitHub → Settings → Secrets and variables → Actions →{" "}
-                  <code className="font-mono">POTOALBUM_GIT_TOKEN</code>
+                  <code className="font-mono">GITPHOTO_GIT_TOKEN</code>
                 </strong>
                 . También dispones del endpoint webhook{" "}
                 <code className="font-mono">{origin}/api/git/webhook/github</code>{" "}

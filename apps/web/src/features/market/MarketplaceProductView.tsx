@@ -126,7 +126,7 @@ export function MarketplaceProductView({
           {
             status: "escrow_funded",
             label:
-              "Pago depositado y protegido en cuenta Escrow POtoalbum · Pendiente de envío",
+              "Pago depositado y protegido en cuenta Escrow gitphoto · Pendiente de envío",
             actor: "buyer",
             at: nowIso,
           },
@@ -526,7 +526,7 @@ export function MarketplaceProductView({
             {/* Chrono24-style 3-step Buyer Protection trust card */}
             <div className="mt-6 space-y-3 rounded-2xl bg-stone-50/80 p-4 text-xs text-stone-600">
               <p className="font-semibold text-stone-900">
-                Cómo te protege el Escrow de POtoalbum
+                Cómo te protege el Escrow de gitphoto
               </p>
               <div className="flex items-start gap-2.5">
                 <ShieldCheck

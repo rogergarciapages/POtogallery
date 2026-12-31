@@ -85,7 +85,7 @@ export function MarketplaceIndexView({
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-stone-600">
             Cámaras, lentes, rollos, filtros y mochilas publicados directamente
-            por fotógrafos de POtoalbum. Inspecciona fotos reales tomadas con
+            por fotógrafos de gitphoto. Inspecciona fotos reales tomadas con
             cada pieza y paga con fondos protegidos en depósito Escrow.
           </p>
         </div>

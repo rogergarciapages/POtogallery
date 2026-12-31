@@ -168,7 +168,7 @@ export function AdminOperationsView({
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
-            Panel interno de operaciones · POtoalbum
+            Panel interno de operaciones · gitphoto
           </p>
           <h1 className="mt-2 font-[family-name:var(--font-serif)] text-4xl text-stone-900 sm:text-5xl">
             Margen bruto, fondo {initialSharePct} % y alertas CDN

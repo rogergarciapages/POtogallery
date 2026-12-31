@@ -360,7 +360,7 @@ export function WhiteLabelAndCoverSection({
 
             <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2.5 text-xs">
               <span className="font-medium text-stone-800">
-                Ocultar marca POtoalbum en el enlace compartido (/g/...)
+                Ocultar marca gitphoto en el enlace compartido (/g/...)
               </span>
               <input
                 type="checkbox"

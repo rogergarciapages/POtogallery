@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Transparencia — POtoalbum",
+  title: "Transparencia — gitphoto",
   description:
     "Métricas agregadas y anónimas de almacenamiento en nube, fondo de colaboradores escalonado (15 % a 20 % sobre margen bruto real), planes sin anuncios y pesos revenue-ledger.",
 };

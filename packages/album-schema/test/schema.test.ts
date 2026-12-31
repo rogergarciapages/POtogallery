@@ -105,7 +105,7 @@ test("Trip validates and round-trips cleanly through JSON serialization", () => 
 test("Album and StorageLocation validate cloud traceability cleanly", () => {
   const location = parseStorageLocation({
     provider: "gcp",
-    bucket: "potoalbum-eu-west1-memories",
+    bucket: "gitphoto-eu-west1-memories",
     region: "europe-west1",
     objectKey: "albums/calas-silencio/dawn-01.webp",
     storageClass: "standard",
@@ -668,7 +668,7 @@ test("Per-gallery 5MB/10-day quota scaling quote, AWS scaling result, and Stripe
   const awsResult = parseAwsScalingResult({
     provider: "aws",
     region: "eu-west-1",
-    bucket: "potoalbum-eu-west-1-vault",
+    bucket: "gitphoto-eu-west-1-vault",
     prefix: "trips/trip-1/",
     storageClass: "STANDARD_IA",
     lifecycleRuleId: "poto-trip-trip-1-365d",
@@ -694,7 +694,7 @@ test("Per-gallery 5MB/10-day quota scaling quote, AWS scaling result, and Stripe
     paymentStatus: "paid",
     paymentReference: "btc-tx-demo",
     cryptoAmount: quote.btcAmount,
-    cryptoAddress: "bc1qpotoalbumvault00000000000000000000",
+    cryptoAddress: "bc1qgitphotovault00000000000000000000",
     awsScalingResult: awsResult,
     createdAt: nowIso,
     completedAt: nowIso,
@@ -793,7 +793,7 @@ test("Premium Sin Anuncios pricing, AWS storage counterpart, and subscription or
 
 test("Multi-region AWS S3 catalog, regional quota pricing, and bucket naming validate cleanly", () => {
   assert.equal(AWS_REGION_CATALOG.length, 6);
-  assert.equal(getAwsBucketNameForRegion("eu-south-2"), "potoalbum-eu-south-2-vault");
+  assert.equal(getAwsBucketNameForRegion("eu-south-2"), "gitphoto-eu-south-2-vault");
   assert.equal(getAwsRegionSpec("eu-south-2").shortLabel, "España (EU)");
 
   const virginia = calculateQuotaUpgradeQuote({

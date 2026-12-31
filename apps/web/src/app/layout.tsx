@@ -3,9 +3,18 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "POtoalbum — Tus recuerdos, sin ruido",
+  metadataBase: new URL("https://gitphoto.com"),
+  title: "gitphoto — Tus recuerdos, sin ruido",
   description:
     "Álbum de fotos digital modular con experiencia serena en móvil y escritorio, validación estricta y trazabilidad real bajo demanda.",
+  openGraph: {
+    siteName: "gitphoto",
+    url: "https://gitphoto.com",
+    title: "gitphoto — Tus recuerdos, sin ruido",
+    description:
+      "Guarda, organiza y comparte tus fotografías y viajes sin ruido ni anuncios en gitphoto.com.",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {
@@ -18,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 // Minimal synchronous FOUC-prevention script placed immediately after <meta name="color-scheme">
-const APPEARANCE_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=localStorage.getItem("potoalbum-mood");var ok={"luminous-blue-hour":1,"energy-orange":1,"pop-pink":1,"meadowland":1,"rose-clay":1,"grounded-olive":1,"cloud-dancer":1,"heritage-red":1};if(d&&ok[d]){document.documentElement.setAttribute("data-mood",d);}}catch(e){}`;
+const APPEARANCE_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=localStorage.getItem("gitphoto-mood");var ok={"luminous-blue-hour":1,"energy-orange":1,"pop-pink":1,"meadowland":1,"rose-clay":1,"grounded-olive":1,"cloud-dancer":1,"heritage-red":1};if(d&&ok[d]){document.documentElement.setAttribute("data-mood",d);}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

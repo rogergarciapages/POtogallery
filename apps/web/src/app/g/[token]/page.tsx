@@ -55,7 +55,7 @@ export default async function SharedGalleryPage({
           href="/"
           className="hl-p1 mt-6 inline-flex items-center rounded-full px-5 py-2.5 text-xs font-semibold"
         >
-          Ir a POtoalbum
+          Ir a gitphoto
         </Link>
       </main>
     );

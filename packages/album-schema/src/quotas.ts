@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The 6 independent quota axes in POtoalbum.
+ * The 6 independent quota axes in gitphoto.
  */
 export const QuotaCategorySchema = z.enum([
   "almacenamiento",

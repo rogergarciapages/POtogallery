@@ -17,7 +17,7 @@ import {
 
 /**
  * Syncs a Git commit manifest (validated with `@potoalbum/album-schema`)
- * into a POtoalbum Trip + Memories, enforcing GPS stripping by default and
+ * into a gitphoto Trip + Memories, enforcing GPS stripping by default and
  * recording every sync in `git_sync_commits` (feeding the `git_pro` quota).
  */
 export async function POST(request: Request) {

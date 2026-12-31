@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Dashboard — POtoalbum",
+  title: "Dashboard — gitphoto",
   description: "Estadísticas, cuotas independientes, galerías y viajes.",
 };
 

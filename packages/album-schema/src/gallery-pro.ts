@@ -18,7 +18,7 @@ export type WatermarkPosition = z.infer<typeof WatermarkPositionSchema>;
 export const GalleryProtectionConfigSchema = z.object({
   watermarkEnabled: z.boolean().default(false),
   watermarkType: WatermarkTypeSchema.default("text"),
-  watermarkText: z.string().max(80).default("© POtoalbum"),
+  watermarkText: z.string().max(80).default("© gitphoto"),
   watermarkLogoUrl: z.string().max(500).nullable().optional(),
   watermarkPosition: WatermarkPositionSchema.default("tiled"),
   watermarkOpacity: z.number().min(0.08).max(0.85).default(0.32),
@@ -39,7 +39,7 @@ export type GalleryProtectionConfig = z.infer<
 export const DEFAULT_GALLERY_PROTECTION_CONFIG: GalleryProtectionConfig = {
   watermarkEnabled: false,
   watermarkType: "text",
-  watermarkText: "© POtoalbum",
+  watermarkText: "© gitphoto",
   watermarkLogoUrl: null,
   watermarkPosition: "tiled",
   watermarkOpacity: 0.32,

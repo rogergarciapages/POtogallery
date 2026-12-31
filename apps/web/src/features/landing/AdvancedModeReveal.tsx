@@ -53,7 +53,7 @@ git checkout -b trip/costa-brava-otono
 
 # 2. Añade las fotos y actualiza el manifiesto Trip / Album
 cp ~/Exports/costa-brava/*.jpg albums/costa-brava/
-potoalbum sync --trip costa-brava-otono --strip-gps
+gitphoto sync --trip costa-brava-otono --strip-gps
 
 # 3. Valida contratos estrictos con Zod (@potoalbum/album-schema)
 pnpm --filter @potoalbum/album-schema test
@@ -431,7 +431,7 @@ export function AdvancedModeReveal() {
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed text-stone-600">
-                    POtoalbum crece por módulos aislados sobre un contrato
+                    gitphoto crece por módulos aislados sobre un contrato
                     común. Si construyes un nuevo módulo, integrador o mejora de
                     rendimiento y se acepta en producción, participas en el{" "}
                     <strong className="font-semibold text-stone-900">

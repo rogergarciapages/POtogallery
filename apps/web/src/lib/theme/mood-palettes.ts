@@ -24,8 +24,8 @@ export interface MoodPaletteDefinition {
 }
 
 export const COLOR_SCHEME_STORAGE_KEY = "color-scheme";
-export const MOOD_STORAGE_KEY = "potoalbum-mood";
-export const APPEARANCE_SYNC_EVENT = "potoalbum:appearance-change";
+export const MOOD_STORAGE_KEY = "gitphoto-mood";
+export const APPEARANCE_SYNC_EVENT = "gitphoto:appearance-change";
 
 export const MOOD_PALETTES: readonly MoodPaletteDefinition[] = [
   {

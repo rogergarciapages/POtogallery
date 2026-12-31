@@ -20,7 +20,7 @@ export const MODULAR_STORAGE_LOCATIONS: Record<StorageProvider, StorageLocation>
   {
     local: parseStorageLocation({
       provider: "local",
-      bucket: "potoalbum-local-vault",
+      bucket: "gitphoto-local-vault",
       region: "device-local",
       objectKey: "trips/cuadernos-de-luz/01-vestrahorn-shore.jpg",
       storageClass: "standard",
@@ -32,7 +32,7 @@ export const MODULAR_STORAGE_LOCATIONS: Record<StorageProvider, StorageLocation>
     }),
     gcp: parseStorageLocation({
       provider: "gcp",
-      bucket: "potoalbum-archive-eu",
+      bucket: "gitphoto-archive-eu",
       region: "europe-west1",
       objectKey: "trips/cuadernos-de-luz/01-vestrahorn-shore.jpg",
       storageClass: "nearline",
@@ -44,7 +44,7 @@ export const MODULAR_STORAGE_LOCATIONS: Record<StorageProvider, StorageLocation>
     }),
     aws: parseStorageLocation({
       provider: "aws",
-      bucket: "potoalbum-vault-eu",
+      bucket: "gitphoto-vault-eu",
       region: "eu-west-1",
       objectKey: "trips/cuadernos-de-luz/01-vestrahorn-shore.jpg",
       storageClass: "archive",

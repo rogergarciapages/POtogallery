@@ -167,7 +167,7 @@ export interface PremiumPlanQuote {
 
 /**
  * Computes transparent pricing & real AWS S3 eu-west-1 cost reference for
- * POtoalbum Premium Sin Anuncios.
+ * gitphoto Premium Sin Anuncios.
  */
 export function calculatePremiumPlanQuote(
   billingCycle: BillingCycle,

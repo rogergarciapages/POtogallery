@@ -1103,7 +1103,7 @@ export function TripLimitsManager({
                         </dd>
                       </div>
                       <div className="flex justify-between">
-                        <dt>Margen POtoalbum ({quote.appMarginPercent}%)</dt>
+                        <dt>Margen gitphoto ({quote.appMarginPercent}%)</dt>
                         <dd>
                           {formatCurrencyCents(quote.appMarginCents, "EUR")}
                         </dd>

@@ -48,7 +48,7 @@ export default async function SharedTripPage({
           href="/"
           className="mt-6 rounded-full bg-stone-900 px-5 py-2.5 text-sm font-medium text-stone-50"
         >
-          Descubrir POtoalbum
+          Descubrir gitphoto
         </Link>
       </main>
     );

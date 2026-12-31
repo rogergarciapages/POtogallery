@@ -92,7 +92,7 @@ export function AuthForm({ initialMode, nextPath }: AuthFormProps) {
           <span>Volver al inicio</span>
         </Link>
         <span className="font-[family-name:var(--font-serif)] text-2xl text-stone-900">
-          POtoalbum
+          gitphoto
         </span>
       </header>
 

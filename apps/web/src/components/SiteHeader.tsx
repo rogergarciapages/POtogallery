@@ -96,7 +96,7 @@ export function SiteHeader({
                 </span>
                 {isPremium && (
                   <span
-                    title="POtoalbum Premium · Sin anuncios"
+                    title="gitphoto Premium · Sin anuncios"
                     className="hl-p3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
                   >
                     <Crown className="h-2.5 w-2.5" aria-hidden="true" />

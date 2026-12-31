@@ -28,7 +28,7 @@ export function ProtectedMediaLayer({
   const watermarkActive = Boolean(enforce && protection?.watermarkEnabled);
   const rightClickActive = Boolean(enforce && protection?.rightClickProtected);
   const opacity = protection?.watermarkOpacity ?? 0.32;
-  const watermarkText = protection?.watermarkText?.trim() || "© POtoalbum";
+  const watermarkText = protection?.watermarkText?.trim() || "© gitphoto";
   const watermarkLogoUrl = protection?.watermarkLogoUrl?.trim() || null;
   const useLogo = protection?.watermarkType === "logo" && Boolean(watermarkLogoUrl);
   const position = protection?.watermarkPosition ?? "tiled";

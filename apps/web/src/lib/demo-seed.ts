@@ -50,7 +50,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
       visibility: "private",
       storageLocation: {
         provider: "gcp",
-        bucket: "potoalbum-eu-west1-vault",
+        bucket: "gitphoto-eu-west1-vault",
         region: "europe-west1",
         objectKey: "albums/recuerdos-calma/amanecer-cadaques.svg",
         storageClass: "standard",
@@ -85,7 +85,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
       visibility: "private",
       storageLocation: {
         provider: "gcp",
-        bucket: "potoalbum-eu-west1-vault",
+        bucket: "gitphoto-eu-west1-vault",
         region: "europe-west1",
         objectKey: "albums/recuerdos-calma/niebla-sierra.svg",
         storageClass: "standard",
@@ -120,7 +120,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
       visibility: "private",
       storageLocation: {
         provider: "aws",
-        bucket: "potoalbum-eu-west1-replica",
+        bucket: "gitphoto-eu-west1-replica",
         region: "eu-west-1",
         objectKey: "albums/recuerdos-calma/puerto-atardecer.svg",
         storageClass: "nearline",
@@ -154,7 +154,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
       visibility: "private",
       storageLocation: {
         provider: "gcp",
-        bucket: "potoalbum-eu-west1-vault",
+        bucket: "gitphoto-eu-west1-vault",
         region: "europe-west1",
         objectKey: "albums/recuerdos-calma/patio-mediodia.svg",
         storageClass: "standard",
@@ -176,7 +176,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
   storageLocations: [
     {
       provider: "gcp",
-      bucket: "potoalbum-eu-west1-vault",
+      bucket: "gitphoto-eu-west1-vault",
       region: "europe-west1",
       objectKey: "albums/recuerdos-calma/manifest.json",
       storageClass: "standard",
@@ -186,7 +186,7 @@ export const INITIAL_ALBUM: Album = parseAlbum({
     },
     {
       provider: "aws",
-      bucket: "potoalbum-eu-west1-replica",
+      bucket: "gitphoto-eu-west1-replica",
       region: "eu-west-1",
       objectKey: "albums/recuerdos-calma/replica-manifest.json",
       storageClass: "nearline",

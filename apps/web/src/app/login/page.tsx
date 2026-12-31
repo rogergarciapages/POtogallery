@@ -3,8 +3,8 @@ import { AuthForm } from "@/features/auth/AuthForm";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Acceso — POtoalbum",
-  description: "Inicia sesión o crea tu cuenta privada de POtoalbum.",
+  title: "Acceso — gitphoto",
+  description: "Inicia sesión o crea tu cuenta privada de gitphoto.",
 };
 
 export default async function LoginPage({

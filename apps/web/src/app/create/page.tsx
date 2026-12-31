@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Crear galería o viaje — POtoalbum",
+  title: "Crear galería o viaje — gitphoto",
 };
 
 export default async function CreatePage({

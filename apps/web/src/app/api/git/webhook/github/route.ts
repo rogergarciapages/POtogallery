@@ -99,6 +99,6 @@ export async function POST(request: Request) {
       removed: Array.from(removed),
     },
     recommendation:
-      "Para subir binarios directamente al almacenamiento sin inflar Git, usa la GitHub Action oficial junto con POTOALBUM_GIT_TOKEN.",
+      "Para subir binarios directamente al almacenamiento sin inflar Git, usa la GitHub Action oficial junto con GITPHOTO_GIT_TOKEN.",
   });
 }

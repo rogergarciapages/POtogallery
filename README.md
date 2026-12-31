@@ -1,6 +1,6 @@
-# POtoalbum
+# gitphoto
 
-**POtoalbum** is a digital photo gallery and album platform designed for photographers and photography lovers to store, organize, deliver, and monetize their work without visual noise or ads — seamlessly across mobile and desktop.
+**gitphoto** ([gitphoto.com](https://gitphoto.com)) is a digital photo gallery and album platform designed for photographers and photography lovers to store, organize, deliver, and monetize their work without visual noise or ads — seamlessly across mobile and desktop.
 
 It combines a **serene, photography-first experience** by default with an **on-demand technical and financial transparency layer** for photographers and developers who want full visibility into storage traceability, real cloud costs, Git workflows, and open revenue sharing.
 
@@ -78,7 +78,7 @@ pnpm typecheck
 pnpm dev
 ```
 
-Open `http://localhost:3000` to explore POtoalbum and `http://localhost:3000/transparency` to view the public transparency portal.
+Open `http://localhost:3000` (or `https://gitphoto.com` in production) to explore gitphoto and `/transparency` to view the public transparency portal.
 
 To create an optimized production build:
 

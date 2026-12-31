@@ -1446,7 +1446,7 @@ export function TripGalleryView({
                 href="/"
                 className={`font-[family-name:var(--font-serif)] text-2xl ${appearance.textPrimaryClass}`}
               >
-                POtoalbum
+                gitphoto
               </Link>
             )}
           </div>

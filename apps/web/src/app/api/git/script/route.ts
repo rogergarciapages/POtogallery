@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 
 /**
- * Serves a portable, zero-dependency Node.js 20+ CLI script (`potoalbum-sync.mjs`)
+ * Serves a portable, zero-dependency Node.js 20+ CLI script (`gitphoto-sync.mjs`)
  * that photographers and devs can download in one command and attach to a Git hook
- * or run manually / in GitHub Actions to sync a folder of photos + notes into POtoalbum.
+ * or run manually / in GitHub Actions to sync a folder of photos + notes into gitphoto (gitphoto.com).
  */
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
 
   const script = `#!/usr/bin/env node
 /**
- * POtoalbum Git Pro Sync CLI (zero-dependency Node.js 20+)
+ * gitphoto Git Pro Sync CLI (zero-dependency Node.js 20+)
  * Usage:
- *   POTOALBUM_GIT_TOKEN="poto_git_..." node .git/potoalbum-sync.mjs --trip costa-brava --dir ./albums/costa-brava
+ *   GITPHOTO_GIT_TOKEN="poto_git_..." node .git/gitphoto-sync.mjs --trip costa-brava --dir ./albums/costa-brava
  * Optional flags:
  *   --title "Costa Brava en otoño"
  *   --visibility private|shared|public
@@ -25,8 +25,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const API_BASE = process.env.POTOALBUM_API_URL || "${origin}";
-const TOKEN = process.env.POTOALBUM_GIT_TOKEN;
+const API_BASE = process.env.GITPHOTO_API_URL || "${origin}";
+const TOKEN = process.env.GITPHOTO_GIT_TOKEN;
 
 const MIME_MAP = {
   ".jpg": "image/jpeg",
@@ -59,14 +59,14 @@ function safeGit(cmd, fallback) {
 
 async function main() {
   if (!TOKEN) {
-    console.error("Error: define POTOALBUM_GIT_TOKEN (generado en /account?tab=git).");
+    console.error("Error: define GITPHOTO_GIT_TOKEN (generado en https://gitphoto.com/account?tab=git).");
     process.exit(1);
   }
 
   const tripSlug = getArg("--trip");
   const dirArg = getArg("--dir", ".");
   if (!tripSlug) {
-    console.error("Uso: node potoalbum-sync.mjs --trip <slug> [--dir ./carpeta] [--title 'Mi viaje'] [--dry-run]");
+    console.error("Uso: node gitphoto-sync.mjs --trip <slug> [--dir ./carpeta] [--title 'Mi viaje'] [--dry-run]");
     process.exit(1);
   }
 
@@ -119,9 +119,9 @@ async function main() {
   const pruneRemoved = hasFlag("--prune");
   const branch = safeGit("git rev-parse --abbrev-ref HEAD", "main");
   const commitSha = safeGit("git rev-parse HEAD", "0000000");
-  const commitMessage = safeGit("git log -1 --pretty=%s", "Sincronización CLI POtoalbum");
+  const commitMessage = safeGit("git log -1 --pretty=%s", "Sincronización CLI gitphoto");
 
-  console.log(\`POtoalbum Git Sync -> trip=\${tripSlug} branch=\${branch} sha=\${commitSha.slice(0, 8)} fotos=\${mediaFiles.length} notas=\${notes.length}\`);
+  console.log(\`gitphoto Git Sync -> trip=\${tripSlug} branch=\${branch} sha=\${commitSha.slice(0, 8)} fotos=\${mediaFiles.length} notas=\${notes.length}\`);
 
   const uploadedBySha = new Map();
 
@@ -225,7 +225,7 @@ main().catch((err) => {
     status: 200,
     headers: {
       "Content-Type": "text/javascript; charset=utf-8",
-      "Content-Disposition": 'inline; filename="potoalbum-sync.mjs"',
+      "Content-Disposition": 'inline; filename="gitphoto-sync.mjs"',
       "Cache-Control": "public, max-age=300",
     },
   });

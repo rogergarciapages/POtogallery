@@ -397,7 +397,7 @@ export function PremiumUpgradeModal({
         <div>
           <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-700">
             <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>POtoalbum Premium · Sin anuncios</span>
+            <span>gitphoto Premium · Sin anuncios</span>
           </p>
           <h1
             id={titleId}
@@ -645,7 +645,7 @@ export function PremiumUpgradeModal({
                 Tu suscripción cubre ~
                 {formatEur(quote.estimatedAwsInfraMonthlyCents)}/mes de
                 almacenamiento Standard-IA (50 GB) y entrega de imágenes + el
-                desarrollo de POtoalbum sin anuncios ni venta de datos.
+                desarrollo de gitphoto sin anuncios ni venta de datos.
                 {tripsCount > 0
                   ? ` Al confirmar, tus ${tripsCount} ${tripsCount === 1 ? "viaje actual escalará" : "viajes actuales escalarán"} automáticamente a 5 GB y 365 días.`
                   : ""}

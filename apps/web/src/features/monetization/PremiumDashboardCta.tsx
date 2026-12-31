@@ -110,7 +110,7 @@ export function PremiumDashboardCta({
           <div className="flex flex-wrap items-center gap-2">
             <span className="hl-p3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>POtoalbum Premium · Sin anuncios</span>
+              <span>gitphoto Premium · Sin anuncios</span>
             </span>
 
             {tripsNearLimitCount > 0 && (

@@ -135,7 +135,7 @@ export function getAwsBucketNameForRegion(
   region?: AwsRegionCode | string | null,
 ): string {
   const code = parseAwsRegionCode(region);
-  return `potoalbum-${code}-vault`;
+  return `gitphoto-${code}-vault`;
 }
 
 export const AwsStorageClassSchema = z.enum([
@@ -234,7 +234,7 @@ export interface QuotaUpgradeQuote {
   bandwidthCostCents: number;
   /** Combined real AWS infrastructure cost (storage + egress + requests) in cents */
   awsInfraEstimatedCents: number;
-  /** Transparent POtoalbum competitive margin (15% over AWS cost) in cents */
+  /** Transparent gitphoto competitive margin (15% over AWS cost) in cents */
   appMarginCents: number;
   /** Margin percentage applied */
   appMarginPercent: number;
@@ -291,7 +291,7 @@ function getAwsRatePerGbMonthEur(
 }
 
 /**
- * Real AWS S3 multi-region cost-plus calculator with a competitive 15% POtoalbum margin.
+ * Real AWS S3 multi-region cost-plus calculator with a competitive 15% gitphoto margin.
  * Charges only the incremental capacity/duration above the trip's current limits
  * (with Stripe's €0.50 minimum transaction floor when an upgrade is requested).
  */

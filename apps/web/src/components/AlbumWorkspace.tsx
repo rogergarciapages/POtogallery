@@ -597,7 +597,7 @@ export function AlbumWorkspace({
             href="/"
             className={`font-[family-name:var(--font-serif)] text-2xl tracking-tight ${appearance.textPrimaryClass}`}
           >
-            POtoalbum
+            gitphoto
           </Link>
 
           <nav

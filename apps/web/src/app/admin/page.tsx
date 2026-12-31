@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Admin Operaciones — POtoalbum",
+  title: "Admin Operaciones — gitphoto",
   description:
     "Panel interno de margen bruto real, fondo de colaboradores escalonado (15 % a 20 % > 500 suscriptores de pago) y alertas de tráfico CDN por encima del 80 %.",
 };

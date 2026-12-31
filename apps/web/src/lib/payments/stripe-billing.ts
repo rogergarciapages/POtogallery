@@ -133,7 +133,7 @@ export async function createPlanSubscriptionCheckoutSession(params: {
     "line_items[0][price_data][currency]": "eur",
     "line_items[0][price_data][unit_amount]": String(amountCents),
     "line_items[0][price_data][recurring][interval]": validated.billingInterval,
-    "line_items[0][price_data][product_data][name]": `POtoalbum · Plan ${plan.name}`,
+    "line_items[0][price_data][product_data][name]": `gitphoto · Plan ${plan.name}`,
     "line_items[0][price_data][product_data][description]": `${plan.storageLimitGb} GB almacenamiento · ${plan.cdnBandwidthLimitGb} GB/mes CDN · 0 anuncios`,
     "line_items[0][quantity]": "1",
     "metadata[plan_id]": validated.planId,

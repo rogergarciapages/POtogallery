@@ -134,7 +134,7 @@ export function LandingPage({
               className="hl-p1 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold"
             >
               <span>
-                {isAuthenticated ? "Entrar a mi panel" : "Entrar a POtoalbum"}
+                {isAuthenticated ? "Entrar a mi panel" : "Entrar a gitphoto"}
               </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -153,9 +153,9 @@ export function LandingPage({
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-xs text-stone-500 sm:flex-row sm:items-center sm:px-8">
           <p>
             <span className="font-[family-name:var(--font-serif)] text-base text-stone-900">
-              POtoalbum
+              gitphoto
             </span>{" "}
-            · Fotografías en calma, a tu ritmo.
+            · gitphoto.com · Fotografías en calma, a tu ritmo.
           </p>
           <nav
             aria-label="Navegación de pie de página"

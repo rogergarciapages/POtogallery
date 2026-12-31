@@ -4,7 +4,7 @@ import { StorageProviderSchema } from "./storage.js";
 
 /**
  * Reference weight entry used by `revenue-ledger` to attribute infrastructure
- * and service cost/revenue across independent POtoalbum quotas.
+ * and service cost/revenue across independent gitphoto quotas.
  */
 export const RevenueLedgerWeightSchema = z.object({
   category: QuotaCategorySchema,
