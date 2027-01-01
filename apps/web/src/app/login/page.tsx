@@ -16,7 +16,7 @@ export default async function LoginPage({
   const initialMode = params.mode === "signup" ? "signup" : "login";
   const nextPath = params.next ?? "/dashboard";
   const initialError =
-    params.error === "auth_callback"
+    params.error === "oauth" || params.error === "auth_callback"
       ? "No se pudo completar el acceso con el proveedor externo. Inténtalo de nuevo."
       : null;
 

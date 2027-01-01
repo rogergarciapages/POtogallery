@@ -5,11 +5,63 @@ import {
 } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/server";
 
+const FALLBACK_PRODUCTION_ORIGIN = "https://gitphoto.com";
+
+function firstHeaderValue(value: string | null): string {
+  if (!value) return "";
+  return value.split(",")[0]?.trim() ?? "";
+}
+
+function resolvePublicOrigin(request: Request): string {
+  const forwardedHost = firstHeaderValue(
+    request.headers.get("x-forwarded-host"),
+  );
+  const forwardedProto = firstHeaderValue(
+    request.headers.get("x-forwarded-proto"),
+  );
+
+  // 1. Prefer x-forwarded-host + x-forwarded-proto (Coolify / Traefik / Cloudflare)
+  if (forwardedHost && !forwardedHost.startsWith("0.0.0.0")) {
+    const proto =
+      forwardedProto === "http" || forwardedProto === "https"
+        ? forwardedProto
+        : "https";
+    return `${proto}://${forwardedHost}`;
+  }
+
+  // 2. Fall back to Host header when it is not the container bind address (0.0.0.0)
+  const host = firstHeaderValue(request.headers.get("host"));
+  if (host && !host.startsWith("0.0.0.0")) {
+    const isLocalHost =
+      host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    const proto =
+      forwardedProto === "http" || forwardedProto === "https"
+        ? forwardedProto
+        : isLocalHost
+          ? "http"
+          : "https";
+    return `${proto}://${host}`;
+  }
+
+  // 3. Production fallback via NEXT_PUBLIC_SITE_URL or canonical domain
+  const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(
+    /\/+$/,
+    "",
+  );
+  if (envSiteUrl) {
+    return envSiteUrl;
+  }
+
+  return FALLBACK_PRODUCTION_ORIGIN;
+}
+
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
-  const safeNext = next.startsWith("/") ? next : "/dashboard";
+  const next = searchParams.get("next");
+  const safeNext =
+    next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const publicOrigin = resolvePublicOrigin(request);
 
   if (code) {
     const supabase = await createClient();
@@ -57,9 +109,9 @@ export async function GET(request: Request) {
         }
       }
 
-      return NextResponse.redirect(`${origin}${safeNext}`);
+      return NextResponse.redirect(`${publicOrigin}${safeNext}`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback`);
+  return NextResponse.redirect(`${publicOrigin}/login?error=oauth`);
 }
