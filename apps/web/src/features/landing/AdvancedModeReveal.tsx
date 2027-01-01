@@ -6,6 +6,7 @@ import {
   CONTRIBUTOR_POOL_SCALE_PAID_SUBSCRIBERS,
   CONTRIBUTOR_POOL_SCALE_SHARE,
   FOUNDER_SLOTS_TOTAL,
+  MARKETPLACE_MIN_PRICE_EUR,
   PLAN_CATALOG,
   type StorageLocation,
   type StorageProvider,
@@ -14,10 +15,9 @@ import {
   ArrowRight,
   Check,
   Coins,
-  Copy,
-  GitBranch,
   HardDrive,
   Lock,
+  ShieldCheck,
   Sparkles,
   Terminal,
   Undo2,
@@ -44,37 +44,24 @@ const PROVIDER_LABELS: Record<
   },
   aws: {
     label: "AWS",
-    summary: "Preservación de larga duración y control de retención real.",
+    summary: "Preservación multi-región y control de retención real.",
   },
 };
 
-const GIT_WORKFLOW_SNIPPET = `# 1. Crea una rama para el viaje o colección
-git checkout -b trip/costa-brava-otono
-
-# 2. Añade las fotos y actualiza el manifiesto Trip / Album
-cp ~/Exports/costa-brava/*.jpg albums/costa-brava/
-gitphoto sync --trip costa-brava-otono --strip-gps
-
-# 3. Valida contratos estrictos con Zod (@potoalbum/album-schema)
-pnpm --filter @potoalbum/album-schema test
-
-# 4. Versiona y publica tu álbum con historial verificable
-git add albums/costa-brava/ && git commit -m "feat(trip): añadir selección Costa Brava"
-git push origin trip/costa-brava-otono`;
-
 /**
  * Interactive in-place reveal component separating calm photography UX from
- * advanced technical capabilities for photographers and developers.
+ * deep infrastructure, contract, and economics details (zero duplication with
+ * GitWorkflowVisualizer above).
  *
  * - Closed by default: zero infrastructure jargon visible on initial page load.
  * - Open on click: transforms smoothly in-place (honoring prefers-reduced-motion)
- *   into 4 verifiable technical blocks + clean toggle back to serene mode.
+ *   into 4 verifiable pillars: transparent cloud costs, modular StorageLocation + EXIF,
+ *   Zod + real Stripe balance_transaction accounting, and tiered contributor pool.
  */
 export function AdvancedModeReveal() {
   const [expanded, setExpanded] = useState(false);
   const [selectedProvider, setSelectedProvider] =
     useState<StorageProvider>("gcp");
-  const [copiedGit, setCopiedGit] = useState(false);
   const headingId = useId();
   const panelId = useId();
   const containerRef = useRef<HTMLElement | null>(null);
@@ -93,21 +80,11 @@ export function AdvancedModeReveal() {
     }
   };
 
-  const handleCopyGit = async () => {
-    try {
-      await navigator.clipboard.writeText(GIT_WORKFLOW_SNIPPET);
-      setCopiedGit(true);
-      setTimeout(() => setCopiedGit(false), 1800);
-    } catch {
-      // Clipboard unavailable in restricted contexts
-    }
-  };
-
   return (
     <section
       ref={containerRef}
       aria-labelledby={headingId}
-      className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24"
+      className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16"
     >
       <div className="hl-p4 relative overflow-hidden rounded-[2rem] p-7 shadow-xs sm:p-11">
         {/* Ambient mood glow (Priority 4) */}
@@ -123,19 +100,20 @@ export function AdvancedModeReveal() {
             <div className="max-w-2xl">
               <span className="hl-p3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
                 <Sparkles className="h-3 w-3" aria-hidden="true" />
-                <span>Solo si te pica la curiosidad</span>
+                <span>Arquitectura y cuentas abiertas</span>
               </span>
               <h2
                 id={headingId}
                 className="mt-4 font-[family-name:var(--font-serif)] text-3xl leading-tight text-stone-900 sm:text-4xl"
               >
-                No te imaginas las opciones avanzadas para fotógrafos y devs. Te
-                va a encantar.
+                ¿Quieres ver cómo funciona bajo el capó? Costes reales, nube
+                modular y reparto para devs.
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-600">
-                Por defecto todo permanece en calma. Si quieres ver qué hay bajo
-                el capó —costes reales, arquitectura modular, flujo con Git y
-                recompensas por contribuir— despliégalo aquí mismo.
+                Por defecto todo permanece en calma. Si te interesa la
+                arquitectura —trazabilidad en Google Cloud y AWS, contratos Zod,
+                auditoría real de Stripe y el fondo de colaboradores— despliégalo
+                aquí mismo.
               </p>
             </div>
 
@@ -147,7 +125,7 @@ export function AdvancedModeReveal() {
                 onClick={() => handleToggle(true)}
                 className="hl-p1 inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold"
               >
-                <span>Descubrir opciones avanzadas</span>
+                <span>Ver arquitectura y costes reales</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <span className="text-[11px] text-stone-500">
@@ -156,20 +134,19 @@ export function AdvancedModeReveal() {
             </div>
           </div>
         ) : (
-          /* OPEN STATE (IN-PLACE TRANSFORMATION): 4 verifiable technical blocks */
+          /* OPEN STATE (IN-PLACE TRANSFORMATION): 4 non-overlapping technical & economic blocks */
           <div id={panelId} className="poto-reveal relative space-y-8">
             <div className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] pb-6 sm:flex-row sm:items-end">
               <div className="max-w-2xl">
                 <span className="hl-p3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]">
                   <Terminal className="h-3 w-3" aria-hidden="true" />
-                  <span>Modo avanzado · Fotógrafos y devs</span>
+                  <span>Bajo el capó · Infraestructura y transparencia</span>
                 </span>
                 <h2
                   id={headingId}
                   className="mt-3 font-[family-name:var(--font-serif)] text-3xl leading-tight text-stone-900 sm:text-4xl"
                 >
-                  Bajo el capó: control real, costes honestos y arquitectura
-                  abierta
+                  Control real en la nube, contratos estrictos y margen auditable
                 </h2>
               </div>
 
@@ -185,7 +162,7 @@ export function AdvancedModeReveal() {
               </button>
             </div>
 
-            {/* 4 verifiable technical blocks */}
+            {/* 4 verifiable non-overlapping technical blocks */}
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {/* Block A: Low cost & transparent storage */}
               <article className="flex flex-col justify-between rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6">
@@ -213,7 +190,10 @@ export function AdvancedModeReveal() {
                       {PLAN_CATALOG.archive.storageLimitGb} GB
                     </strong>{" "}
                     (Archivo,{" "}
-                    {PLAN_CATALOG.archive.annualMonthlyEquivalentEur?.toFixed(2).replace(".", ",")} €/mes en pago anual),{" "}
+                    {PLAN_CATALOG.archive.annualMonthlyEquivalentEur
+                      ?.toFixed(2)
+                      .replace(".", ",")}{" "}
+                    €/mes en pago anual),{" "}
                     <strong className="font-semibold text-stone-900">
                       {PLAN_CATALOG.photographer_git.storageLimitGb} GB
                     </strong>{" "}
@@ -231,7 +211,9 @@ export function AdvancedModeReveal() {
                         aria-hidden="true"
                       />
                       <span>
-                        <strong>{FOUNDER_SLOTS_TOTAL} plazas de fundador</strong>{" "}
+                        <strong>
+                          {FOUNDER_SLOTS_TOTAL} plazas de fundador
+                        </strong>{" "}
                         con tarifa congelada y cuotas equilibradas de
                         almacenamiento + CDN (5 / 200 / 450 / 1.000 GB).
                       </span>
@@ -277,12 +259,13 @@ export function AdvancedModeReveal() {
                     </h3>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-stone-600">
-                    Arquitectura desacoplada para trabajar con almacenamiento{" "}
+                    Arquitectura desacoplada{" "}
                     <strong className="font-semibold text-stone-900">
-                      local, Google Cloud o AWS
+                      Powered by Google &amp; AWS
                     </strong>{" "}
-                    con trazabilidad verificable por viaje y metadatos EXIF bajo
-                    demanda.
+                    para trabajar con almacenamiento local, Google Cloud o AWS
+                    multi-región con trazabilidad verificable por viaje y EXIF
+                    bajo demanda.
                   </p>
 
                   {/* Interactive provider switcher */}
@@ -320,6 +303,7 @@ export function AdvancedModeReveal() {
                       {JSON.stringify(
                         {
                           provider: activeStorage.provider,
+                          region: activeStorage.region,
                           storageClass: activeStorage.storageClass,
                           objectKey: activeStorage.objectKey,
                           bytes: activeStorage.bytes,
@@ -350,75 +334,87 @@ export function AdvancedModeReveal() {
                 )}
               </article>
 
-              {/* Block C: Git Workflow for Trips & Albums + Zod validation */}
+              {/* Block C: Strict Zod Contracts & Real Stripe Accounting (Zero Git duplication!) */}
               <article className="flex flex-col justify-between rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6">
                 <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="hl-p3 inline-flex h-9 w-9 items-center justify-center rounded-2xl">
-                        <GitBranch className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <h3 className="font-[family-name:var(--font-serif)] text-2xl text-stone-900">
-                        Flujo Git para fotos, galerías y viajes
-                      </h3>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyGit()}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-subtle)] px-3 py-1 text-[11px] font-medium text-stone-700 transition-colors hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)]"
-                    >
-                      {copiedGit ? (
-                        <>
-                          <Check className="h-3 w-3" aria-hidden="true" />
-                          <span>Copiado</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          <span>Copiar</span>
-                        </>
-                      )}
-                    </button>
+                  <div className="flex items-center gap-2.5">
+                    <span className="hl-p3 inline-flex h-9 w-9 items-center justify-center rounded-2xl">
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <h3 className="font-[family-name:var(--font-serif)] text-2xl text-stone-900">
+                      Contratos Zod y contabilidad real de Stripe
+                    </h3>
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed text-stone-600">
-                    Versiona, añade o actualiza un{" "}
-                    <code className="font-mono text-xs text-stone-900">
-                      Trip
-                    </code>{" "}
-                    o un{" "}
-                    <code className="font-mono text-xs text-stone-900">
-                      Album
-                    </code>{" "}
-                    directamente desde tu terminal con validación estricta en
-                    Zod (
+                    Cada viaje, álbum, cuota y cobro se valida contra una fuente
+                    única en{" "}
                     <code className="font-mono text-xs text-stone-900">
                       @potoalbum/album-schema
-                    </code>
-                    ).
+                    </code>{" "}
+                    con TypeScript estricto y cero estimaciones inventadas.
                   </p>
 
-                  <pre className="mt-4 overflow-x-auto rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 font-mono text-[11px] leading-relaxed text-stone-800">
-                    <code>{GIT_WORKFLOW_SNIPPET}</code>
-                  </pre>
+                  <ul className="mt-4 space-y-2.5 text-xs text-stone-600">
+                    <li className="flex items-start gap-2">
+                      <Check
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong>Stripe Connect Direct Charges:</strong> ventas
+                        del marketplace desde {MARKETPLACE_MIN_PRICE_EUR} € con
+                        comisión del 8 % (Gratis/Archivo) o 3 % (Fotógrafo +
+                        Git / Estudio).
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong>Comisiones reales por webhook:</strong> leemos{" "}
+                        <code className="font-mono text-[11px]">
+                          balance_transaction.fee
+                        </code>{" "}
+                        y{" "}
+                        <code className="font-mono text-[11px]">
+                          fee_details
+                        </code>{" "}
+                        directamente de Stripe al calcular el margen bruto real.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong>RLS estricto en PostgreSQL:</strong> tus tokens
+                        Git se almacenan solo como hash{" "}
+                        <code className="font-mono text-[11px]">SHA-256</code>{" "}
+                        y cada foto se deduplica antes de subirla.
+                      </span>
+                    </li>
+                  </ul>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 text-xs">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 text-xs">
                   <span className="text-stone-500">
-                    CLI sin dependencias + GitHub Actions + Dry-run
+                    Next.js App Router · React 19 · Zod
                   </span>
                   <Link
                     href="/account?tab=git"
                     className="inline-flex items-center gap-1.5 font-semibold text-stone-900 underline decoration-stone-300 underline-offset-4 hover:decoration-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)]"
                   >
-                    <span>Configurar token y guía Git Pro</span>
+                    <span>Generar token y guía Git Pro</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
               </article>
 
-              {/* Block D: Extensibility & Contributor Rewards */}
+              {/* Block D: Extensibility & Tiered Contributor Pool */}
               <article className="flex flex-col justify-between rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6">
                 <div>
                   <div className="flex items-center gap-2.5">
@@ -431,8 +427,8 @@ export function AdvancedModeReveal() {
                   </div>
 
                   <p className="mt-3 text-sm leading-relaxed text-stone-600">
-                    gitphoto crece por módulos aislados sobre un contrato
-                    común. Si construyes un nuevo módulo, integrador o mejora de
+                    gitphoto crece por módulos aislados sobre un contrato común.
+                    Si construyes un nuevo módulo, integrador o mejora de
                     rendimiento y se acepta en producción, participas en el{" "}
                     <strong className="font-semibold text-stone-900">
                       programa de colaboradores con reparto económico
@@ -475,7 +471,7 @@ export function AdvancedModeReveal() {
 
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4 text-xs">
                   <span className="text-stone-500">
-                    Monorepo TypeScript · Next.js · Zod
+                    Monorepo TypeScript · Sin margen negativo
                   </span>
                   <Link
                     href="/transparency"

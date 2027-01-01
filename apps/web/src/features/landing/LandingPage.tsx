@@ -2,6 +2,7 @@ import { ArrowRight, Upload } from "lucide-react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AdvancedModeReveal } from "@/features/landing/AdvancedModeReveal";
+import { GitWorkflowVisualizer } from "@/features/landing/GitWorkflowVisualizer";
 import { HeroGalleryPreview } from "@/features/landing/HeroGalleryPreview";
 import {
   LANDING_HERO_ALBUM,
@@ -91,10 +92,13 @@ export function LandingPage({
           />
         </section>
 
-        {/* 2. CAPA AVANZADA BAJO DEMANDA — Transformación in-place (cerrada por defecto) */}
+        {/* 2. SIMULADOR VISUAL GIT -> GALERÍA EN VIVO (debajo del Bento editorial) */}
+        <GitWorkflowVisualizer isAuthenticated={isAuthenticated} />
+
+        {/* 3. CAPA AVANZADA BAJO DEMANDA — Arquitectura, nube y economía (sin duplicar Git) */}
         <AdvancedModeReveal />
 
-        {/* 3. MARKETPLACE FOTOGRÁFICO INTEGRADO EN GALERÍAS Y VIAJES */}
+        {/* 4. MARKETPLACE FOTOGRÁFICO INTEGRADO EN GALERÍAS Y VIAJES */}
         <MarketplaceShowcaseSection />
 
         {/* 3B. PLANES CLAROS Y 100 PLAZAS DE FUNDADOR */}
