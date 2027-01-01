@@ -11,6 +11,9 @@ interface AwsRegionSelectorProps {
   onChange: (next: AwsRegionCode) => void;
   disabled?: boolean;
   compact?: boolean;
+  /** When provided and non-empty (or enforced), regions outside this list are disabled as "Próximamente" */
+  availableRegions?: AwsRegionCode[];
+  enforceAvailableOnly?: boolean;
 }
 
 /**
@@ -22,7 +25,11 @@ export function AwsRegionSelector({
   onChange,
   disabled = false,
   compact = false,
+  availableRegions,
+  enforceAvailableOnly = false,
 }: AwsRegionSelectorProps) {
+  const availableSet = availableRegions ? new Set(availableRegions) : null;
+
   return (
     <div
       role="radiogroup"
@@ -33,18 +40,27 @@ export function AwsRegionSelector({
     >
       {AWS_REGION_CATALOG.map((region) => {
         const active = value === region.code;
+        const isLive = availableSet ? availableSet.has(region.code) : true;
+        const isComingSoon = enforceAvailableOnly && !isLive;
+        const itemDisabled = disabled || isComingSoon;
+
         return (
           <button
             key={region.code}
             type="button"
             role="radio"
             aria-checked={active}
-            disabled={disabled}
-            onClick={() => onChange(region.code)}
-            className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)] disabled:cursor-not-allowed disabled:opacity-60 ${
-              active
-                ? "hl-p3"
-                : "border-[var(--hairline)] bg-[var(--canvas)] text-stone-800 hover:border-stone-400"
+            aria-disabled={itemDisabled}
+            disabled={itemDisabled}
+            onClick={() => {
+              if (!itemDisabled) onChange(region.code);
+            }}
+            className={`flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hl-ring)] ${
+              isComingSoon
+                ? "cursor-not-allowed border-[var(--hairline)] bg-[var(--surface-subtle)]/50 text-stone-500 opacity-65"
+                : active
+                  ? "hl-p3 cursor-pointer"
+                  : "cursor-pointer border-[var(--hairline)] bg-[var(--canvas)] text-stone-800 hover:border-stone-400 disabled:cursor-not-allowed disabled:opacity-60"
             }`}
           >
             <div>
@@ -55,11 +71,15 @@ export function AwsRegionSelector({
                     {region.shortLabel}
                   </span>
                 </div>
-                {active ? (
+                {isComingSoon ? (
+                  <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-stone-500">
+                    Próximamente
+                  </span>
+                ) : active ? (
                   <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 ) : (
                   <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[10px] font-medium text-stone-600">
-                    {region.priceTierLabel}
+                    {enforceAvailableOnly ? "Activa" : region.priceTierLabel}
                   </span>
                 )}
               </div>

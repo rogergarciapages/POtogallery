@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const StorageProviderSchema = z.enum(["local", "gcp", "aws"]);
+export const StorageProviderSchema = z.enum([
+  "local",
+  "gcp",
+  "aws",
+  "cloudflare-r2",
+]);
 export type StorageProvider = z.infer<typeof StorageProviderSchema>;
 
 export const StorageClassSchema = z.enum([

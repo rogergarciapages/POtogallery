@@ -54,6 +54,18 @@ export const MODULAR_STORAGE_LOCATIONS: Record<StorageProvider, StorageLocation>
       traceId: "trc_aws_cb_01",
       recordedAt: SAMPLE_RECORDED_AT,
     }),
+    "cloudflare-r2": parseStorageLocation({
+      provider: "cloudflare-r2",
+      bucket: "gitphoto-r2-eu",
+      region: "eu",
+      objectKey: "trips/cuadernos-de-luz/01-vestrahorn-shore.jpg",
+      storageClass: "standard",
+      bytes: 87_751,
+      checksumSha256:
+        "a4b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90",
+      traceId: "trc_r2_cb_01",
+      recordedAt: SAMPLE_RECORDED_AT,
+    }),
   };
 
 /**

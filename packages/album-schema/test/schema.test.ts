@@ -30,6 +30,7 @@ import {
   calculateMarketplaceDirectCharge,
   calculatePremiumPlanQuote,
   calculateQuotaUpgradeQuote,
+  calculateStorageMigrationQuote,
   computeEscrowBreakdown,
   evaluateGalleryShareAccess,
   getActiveGalleryCampaign,
@@ -1461,4 +1462,45 @@ test("General product category validates specs and enforces 10 EUR marketplace m
     updatedAt: nowIso,
   });
   assert.equal(listing.category, "general_product");
+});
+
+test("Dual storage backends (AWS S3 vs Cloudflare R2) and S3->R2 migration quote validate cleanly", () => {
+  const r2Loc = parseStorageLocation({
+    provider: "cloudflare-r2",
+    bucket: "gitphoto-r2-eu",
+    region: "eu",
+    objectKey: "u1/t1/photo.jpg",
+    storageClass: "standard",
+    bytes: 4_500_000,
+    recordedAt: nowIso,
+  });
+  assert.equal(r2Loc.provider, "cloudflare-r2");
+
+  // 0 bytes -> free instant switch
+  const freeSwitch = calculateStorageMigrationQuote({
+    storedBytes: 0,
+    sourceAwsRegion: "eu-west-1",
+    targetJurisdiction: "eu",
+  });
+  assert.equal(freeSwitch.isFreeInstantSwitch, true);
+  assert.equal(freeSwitch.totalCents, 0);
+
+  // Small gallery (1 GB) -> hits 1.50 EUR minimum gateway floor
+  const smallQuote = calculateStorageMigrationQuote({
+    storedBytes: 1 * 1024 * 1024 * 1024,
+    sourceAwsRegion: "eu-west-1",
+    targetJurisdiction: "eu",
+  });
+  assert.equal(smallQuote.isFreeInstantSwitch, false);
+  assert.equal(smallQuote.totalCents, 150);
+
+  // Large gallery (30 GB in eu-south-2 @ 0.083 EUR/GB -> ~2.49 EUR egress + 15% margin > 1.50 EUR)
+  const largeQuote = calculateStorageMigrationQuote({
+    storedBytes: 30 * 1024 * 1024 * 1024,
+    sourceAwsRegion: "eu-south-2",
+    targetJurisdiction: "global",
+  });
+  assert.ok(largeQuote.awsOneTimeEgressCents >= 249);
+  assert.ok(largeQuote.totalCents > 250);
+  assert.equal(largeQuote.targetJurisdiction, "global");
 });

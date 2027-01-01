@@ -530,8 +530,11 @@ export function TripGalleryView({
               uploads?: Array<{
                 filename: string;
                 objectKey: string;
-                token: string;
+                uploadMode?: "s3_presigned_put" | "supabase_signed";
+                token: string | null;
+                signedUrl: string;
                 publicUrl: string;
+                storageProvider?: "aws" | "cloudflare-r2";
                 storageRegion: string;
                 storageBucket: string;
               }>;
@@ -553,18 +556,34 @@ export function TripGalleryView({
 
           const { width, height } = await readMediaDimensions(file);
 
-          const { error: storageError } = await supabase.storage
-            .from(slot.storageBucket)
-            .uploadToSignedUrl(slot.objectKey, slot.token, file, {
-              cacheControl: "31536000",
-              contentType: file.type || "image/jpeg",
+          if (slot.uploadMode === "s3_presigned_put") {
+            const putResp = await fetch(slot.signedUrl, {
+              method: "PUT",
+              headers: {
+                "Content-Type": file.type || "image/jpeg",
+              },
+              body: file,
             });
+            if (!putResp.ok) {
+              setFeedbackError(
+                `No se pudo subir ${file.name} al bucket (${putResp.status}).`,
+              );
+              continue;
+            }
+          } else if (slot.token) {
+            const { error: storageError } = await supabase.storage
+              .from(slot.storageBucket)
+              .uploadToSignedUrl(slot.objectKey, slot.token, file, {
+                cacheControl: "31536000",
+                contentType: file.type || "image/jpeg",
+              });
 
-          if (storageError) {
-            setFeedbackError(
-              `No se pudo subir ${file.name}: ${storageError.message}`,
-            );
-            continue;
+            if (storageError) {
+              setFeedbackError(
+                `No se pudo subir ${file.name}: ${storageError.message}`,
+              );
+              continue;
+            }
           }
 
           const nowIso = new Date().toISOString();
@@ -573,7 +592,7 @@ export function TripGalleryView({
             .replace(/[-_]+/g, " ");
 
           const storageLocation = parseStorageLocation({
-            provider: "aws",
+            provider: slot.storageProvider ?? "aws",
             bucket: slot.storageBucket,
             region: slot.storageRegion || trip.awsRegion || "eu-west-1",
             objectKey: slot.objectKey,
@@ -1237,13 +1256,19 @@ export function TripGalleryView({
   const handleDeletePhoto = async (asset: MediaAsset) => {
     if (!canEdit) return;
     setSavingStyle(true);
+    setFeedbackError(null);
     try {
-      const supabase = createClient();
-      await supabase.from("trip_memories").delete().eq("id", asset.id);
-      if (asset.storageLocation.bucket === "trip-memories") {
-        await supabase.storage
-          .from("trip-memories")
-          .remove([asset.storageLocation.objectKey]);
+      const res = await fetch("/api/media/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tripId: trip.id, assetIds: [asset.id] }),
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedbackError(errData?.error ?? "No se pudo eliminar el elemento.");
+        return;
       }
       setMemories((prev) => prev.filter((item) => item.id !== asset.id));
       if (stylingAssetId === asset.id) setStylingAssetId(null);
@@ -1336,26 +1361,19 @@ export function TripGalleryView({
 
     try {
       const idsToDelete = Array.from(selectedIds);
-      const assetsToDelete = memories.filter((item) =>
-        selectedIds.has(item.id),
-      );
-      const storageKeys = assetsToDelete
-        .filter((item) => item.storageLocation.bucket === "trip-memories")
-        .map((item) => item.storageLocation.objectKey);
-
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("trip_memories")
-        .delete()
-        .in("id", idsToDelete);
-
-      if (error) {
-        setFeedbackError(error.message);
+      const res = await fetch("/api/media/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tripId: trip.id, assetIds: idsToDelete }),
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        setFeedbackError(
+          errData?.error ?? "No se pudieron eliminar los elementos seleccionados.",
+        );
         return;
-      }
-
-      if (storageKeys.length > 0) {
-        await supabase.storage.from("trip-memories").remove(storageKeys);
       }
 
       setMemories((prev) => prev.filter((item) => !selectedIds.has(item.id)));

@@ -5,9 +5,16 @@ import {
   DEFAULT_GALLERY_RETENTION_DAYS,
   PLAN_CATALOG,
   parseAwsRegionCode,
+  parseR2Jurisdiction,
+  parseStorageBackend,
   type PlanId,
 } from "@potoalbum/album-schema";
 import { NextResponse } from "next/server";
+import {
+  createS3PresignedPutUrl,
+  getDisplayBucketAndRegion,
+  resolveS3CompatibleTarget,
+} from "@/lib/storage/s3-client";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_FILES_PER_REQUEST = 40;
@@ -144,7 +151,7 @@ export async function POST(request: Request) {
     supabase
       .from("trips")
       .select(
-        "id, owner_id, storage_limit_bytes, retention_days, expires_at, created_at, archived_at, aws_region",
+        "id, owner_id, storage_limit_bytes, retention_days, expires_at, created_at, archived_at, aws_region, storage_backend, r2_jurisdiction",
       )
       .eq("id", tripId)
       .eq("owner_id", user.id)
@@ -249,13 +256,28 @@ export async function POST(request: Request) {
     );
   }
 
+  const storageBackend = parseStorageBackend(trip.storage_backend);
   const awsRegion = parseAwsRegionCode(trip.aws_region ?? DEFAULT_AWS_REGION);
+  const r2Jurisdiction = parseR2Jurisdiction(trip.r2_jurisdiction);
+  const s3Target = resolveS3CompatibleTarget({
+    storageBackend,
+    awsRegion,
+    r2Jurisdiction,
+  });
+  const displayTarget = getDisplayBucketAndRegion({
+    storageBackend,
+    awsRegion,
+    r2Jurisdiction,
+  });
+
   const uploads: Array<{
     filename: string;
     objectKey: string;
-    token: string;
+    uploadMode: "s3_presigned_put" | "supabase_signed";
+    token: string | null;
     signedUrl: string;
     publicUrl: string;
+    storageProvider: "aws" | "cloudflare-r2";
     storageRegion: string;
     storageBucket: string;
   }> = [];
@@ -264,6 +286,30 @@ export async function POST(request: Request) {
     const safeFileName = file.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const objectKey = `${user.id}/${tripId}/${crypto.randomUUID()}-${safeFileName}`;
 
+    // 1. Live AWS S3 or Cloudflare R2 direct SigV4 presigned PUT when configured
+    if (s3Target) {
+      const presigned = createS3PresignedPutUrl({
+        target: s3Target,
+        objectKey,
+        contentLength: file.bytes,
+        contentType: file.mimeType,
+        expiresSeconds: 900,
+      });
+      uploads.push({
+        filename: file.filename,
+        objectKey,
+        uploadMode: "s3_presigned_put",
+        token: null,
+        signedUrl: presigned.signedUrl,
+        publicUrl: presigned.publicUrl,
+        storageProvider: s3Target.providerTag,
+        storageRegion: s3Target.logicalRegion,
+        storageBucket: s3Target.bucket,
+      });
+      continue;
+    }
+
+    // 2. Clean fallback to Supabase Storage when S3/R2 secrets are not set locally
     const { data: signed, error: signError } = await supabase.storage
       .from("trip-memories")
       .createSignedUploadUrl(objectKey, { upsert: false });
@@ -286,16 +332,20 @@ export async function POST(request: Request) {
     uploads.push({
       filename: file.filename,
       objectKey,
+      uploadMode: "supabase_signed",
       token: signed.token,
       signedUrl: signed.signedUrl,
       publicUrl: buildPublicMediaUrl(publicUrlData.publicUrl, objectKey),
-      storageRegion: awsRegion,
+      storageProvider: displayTarget.provider,
+      storageRegion: displayTarget.region,
       storageBucket: "trip-memories",
     });
   }
 
   return NextResponse.json({
     tripId,
+    storageBackend,
+    liveS3OrR2: Boolean(s3Target),
     tripUsedBytes,
     tripLimitBytes,
     accountUsedBytes,

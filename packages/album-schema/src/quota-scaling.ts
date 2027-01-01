@@ -2,6 +2,75 @@ import { z } from "zod";
 
 export const DEFAULT_GALLERY_LIMIT_BYTES = 5 * 1024 * 1024; // 5 MB
 export const DEFAULT_GALLERY_RETENTION_DAYS = 10; // 10 días
+export const AWS_S3_MONTHLY_EGRESS_CAP_GB = 50 as const;
+export const R2_STORAGE_RATE_EUR_GB_MONTH = 0.014 as const;
+export const R2_EGRESS_RATE_EUR_GB = 0 as const;
+export const MIGRATION_MIN_FEE_CENTS = 150 as const; // 1,50 € minimum to cover Stripe fixed fee
+
+export const StorageBackendSchema = z.enum(["aws_s3", "cloudflare_r2"]);
+export type StorageBackend = z.infer<typeof StorageBackendSchema>;
+export const DEFAULT_STORAGE_BACKEND: StorageBackend = "aws_s3";
+
+export const R2JurisdictionSchema = z.enum(["eu", "global"]);
+export type R2Jurisdiction = z.infer<typeof R2JurisdictionSchema>;
+export const DEFAULT_R2_JURISDICTION: R2Jurisdiction = "eu";
+
+export const EgressGuardModeSchema = z.enum([
+  "alert_only",
+  "pause_hd",
+  "auto_migrate_r2",
+]);
+export type EgressGuardMode = z.infer<typeof EgressGuardModeSchema>;
+export const DEFAULT_EGRESS_GUARD_MODE: EgressGuardMode = "alert_only";
+
+export interface R2JurisdictionSpec {
+  code: R2Jurisdiction;
+  label: string;
+  shortLabel: string;
+  jurisdiction: string;
+  complianceNote: string;
+}
+
+export const R2_JURISDICTION_CATALOG: readonly R2JurisdictionSpec[] = [
+  {
+    code: "eu",
+    label: "Europa · Cloudflare R2 (GDPR)",
+    shortLabel: "Europa (EU)",
+    jurisdiction: "Unión Europea · GDPR",
+    complianceNote:
+      "Almacenamiento garantizado en la UE con entrega global en el edge y 0 €/GB de tráfico saliente.",
+  },
+  {
+    code: "global",
+    label: "Global · Cloudflare R2 Edge",
+    shortLabel: "Global Edge",
+    jurisdiction: "Distribución automática mundial",
+    complianceNote:
+      "Ideal para catálogos, tiendas y audiencias internacionales con 0 €/GB de egress.",
+  },
+] as const;
+
+export function parseStorageBackend(input: unknown): StorageBackend {
+  const parsed = StorageBackendSchema.safeParse(input);
+  return parsed.success ? parsed.data : DEFAULT_STORAGE_BACKEND;
+}
+
+export function parseR2Jurisdiction(input: unknown): R2Jurisdiction {
+  const parsed = R2JurisdictionSchema.safeParse(input);
+  return parsed.success ? parsed.data : DEFAULT_R2_JURISDICTION;
+}
+
+export function parseEgressGuardMode(input: unknown): EgressGuardMode {
+  const parsed = EgressGuardModeSchema.safeParse(input);
+  return parsed.success ? parsed.data : DEFAULT_EGRESS_GUARD_MODE;
+}
+
+export function getR2BucketNameForJurisdiction(
+  jurisdiction?: R2Jurisdiction | string | null,
+): string {
+  const code = parseR2Jurisdiction(jurisdiction);
+  return `gitphoto-r2-${code}`;
+}
 
 export const AwsRegionCodeSchema = z.enum([
   "eu-west-1",
@@ -204,6 +273,76 @@ export const QuotaUpgradeRequestSchema = z.object({
   paymentMethod: QuotaPaymentMethodSchema,
 });
 export type QuotaUpgradeRequest = z.infer<typeof QuotaUpgradeRequestSchema>;
+
+export const StorageMigrationQuoteSchema = z.object({
+  storedBytes: z.number().int().nonnegative(),
+  storedGb: z.number().nonnegative(),
+  sourceAwsRegion: AwsRegionCodeSchema,
+  targetJurisdiction: R2JurisdictionSchema,
+  awsOneTimeEgressRateEurPerGb: z.number().nonnegative(),
+  awsOneTimeEgressCents: z.number().int().nonnegative(),
+  platformMarginCents: z.number().int().nonnegative(),
+  totalCents: z.number().int().nonnegative(),
+  currency: z.literal("EUR"),
+  isFreeInstantSwitch: z.boolean(),
+});
+export type StorageMigrationQuote = z.infer<typeof StorageMigrationQuoteSchema>;
+
+/**
+ * Computes the transparent one-time cost to migrate a trip from AWS S3 to Cloudflare R2.
+ * - If the trip currently has 0 stored bytes, switching to R2 is instant & free (0 €).
+ * - Otherwise charges real regional AWS S3 Data Transfer Out (`ratesEur.EGRESS_PER_GB`)
+ *   + 15% platform margin, with a 1,50 € floor so Stripe's fixed fee never causes negative margin.
+ */
+export function calculateStorageMigrationQuote(params: {
+  storedBytes: number;
+  sourceAwsRegion?: AwsRegionCode | string | null;
+  targetJurisdiction?: R2Jurisdiction | string | null;
+}): StorageMigrationQuote {
+  const storedBytes = Math.max(0, Math.floor(params.storedBytes));
+  const storedGb = Number((storedBytes / (1024 * 1024 * 1024)).toFixed(4));
+  const regionSpec = getAwsRegionSpec(params.sourceAwsRegion);
+  const targetJurisdiction = parseR2Jurisdiction(params.targetJurisdiction);
+
+  if (storedBytes === 0) {
+    return StorageMigrationQuoteSchema.parse({
+      storedBytes: 0,
+      storedGb: 0,
+      sourceAwsRegion: regionSpec.code,
+      targetJurisdiction,
+      awsOneTimeEgressRateEurPerGb: regionSpec.ratesEur.EGRESS_PER_GB,
+      awsOneTimeEgressCents: 0,
+      platformMarginCents: 0,
+      totalCents: 0,
+      currency: "EUR",
+      isFreeInstantSwitch: true,
+    });
+  }
+
+  const rawEgressEur = storedGb * regionSpec.ratesEur.EGRESS_PER_GB;
+  const awsOneTimeEgressCents = Math.max(1, Math.ceil(rawEgressEur * 100));
+  const platformMarginCents = Math.max(
+    1,
+    Math.ceil(awsOneTimeEgressCents * 0.15),
+  );
+  const totalCents = Math.max(
+    MIGRATION_MIN_FEE_CENTS,
+    awsOneTimeEgressCents + platformMarginCents,
+  );
+
+  return StorageMigrationQuoteSchema.parse({
+    storedBytes,
+    storedGb,
+    sourceAwsRegion: regionSpec.code,
+    targetJurisdiction,
+    awsOneTimeEgressRateEurPerGb: regionSpec.ratesEur.EGRESS_PER_GB,
+    awsOneTimeEgressCents,
+    platformMarginCents,
+    totalCents,
+    currency: "EUR",
+    isFreeInstantSwitch: false,
+  });
+}
 
 export const QuotaConfirmRequestSchema = z.object({
   orderId: z.string().uuid(),

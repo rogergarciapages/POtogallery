@@ -2,6 +2,8 @@
 
 import {
   DEFAULT_AWS_REGION,
+  DEFAULT_R2_JURISDICTION,
+  DEFAULT_STORAGE_BACKEND,
   getAwsRegionSpec,
   isUserPremiumActive,
   resolveEffectiveAvatarUrl,
@@ -9,7 +11,9 @@ import {
   type EscrowOrder,
   type GitAccessTokenSummary,
   type GitSyncCommitRecord,
+  type R2Jurisdiction,
   type ShippingAddress,
+  type StorageBackend,
   type UserProfile,
   type UserSubscriptionState,
 } from "@potoalbum/album-schema";
@@ -39,7 +43,8 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { AwsRegionSelector } from "@/components/AwsRegionSelector";
+import { StorageBackendSelector } from "@/components/StorageBackendSelector";
+import type { ConfiguredStorageCapabilities } from "@/lib/storage/s3-client";
 import { GitHubIcon } from "@/components/GitHubIcon";
 import { ThemePreferenceControl } from "@/components/ThemeToggle";
 import { GitProWalkthrough } from "@/features/git";
@@ -66,6 +71,7 @@ interface AccountPanelProps {
   initialGitTokens?: GitAccessTokenSummary[];
   initialGitCommits?: GitSyncCommitRecord[];
   headlessCliReady?: boolean;
+  storageCapabilities?: ConfiguredStorageCapabilities;
   initialTab?: AccountTab;
 }
 
@@ -103,6 +109,7 @@ export function AccountPanel({
   initialGitTokens = [],
   initialGitCommits = [],
   headlessCliReady = false,
+  storageCapabilities,
   initialTab = "profile",
 }: AccountPanelProps) {
   const router = useRouter();
@@ -150,6 +157,14 @@ export function AccountPanel({
   const [preferredAwsRegion, setPreferredAwsRegion] = useState<AwsRegionCode>(
     initialProfile.preferredAwsRegion ?? DEFAULT_AWS_REGION,
   );
+  const [preferredStorageBackend, setPreferredStorageBackend] =
+    useState<StorageBackend>(
+      initialProfile.preferredStorageBackend ?? DEFAULT_STORAGE_BACKEND,
+    );
+  const [preferredR2Jurisdiction, setPreferredR2Jurisdiction] =
+    useState<R2Jurisdiction>(
+      initialProfile.preferredR2Jurisdiction ?? DEFAULT_R2_JURISDICTION,
+    );
   const [savingAwsRegion, setSavingAwsRegion] = useState(false);
   const [awsRegionFeedback, setAwsRegionFeedback] = useState<string | null>(
     null,
@@ -213,6 +228,54 @@ export function AccountPanel({
       router.refresh();
     } finally {
       setGithubActionLoading(false);
+    }
+  };
+
+  const handleStorageBackendChange = async (nextBackend: StorageBackend) => {
+    setPreferredStorageBackend(nextBackend);
+    setSavingAwsRegion(true);
+    setAwsRegionFeedback(null);
+    setErrorMessage(null);
+    try {
+      await persistProfilePatch({ preferred_storage_backend: nextBackend });
+      setAwsRegionFeedback(
+        nextBackend === "cloudflare_r2"
+          ? "Motor por defecto guardado: Cloudflare R2 (0 €/GB de tráfico CDN) para nuevos viajes."
+          : "Motor por defecto guardado: AWS S3 real (residencia por país · 50 GB/mes + migrable a R2 en 1 clic).",
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "No se pudo guardar tu motor de almacenamiento.",
+      );
+    } finally {
+      setSavingAwsRegion(false);
+    }
+  };
+
+  const handleR2JurisdictionChange = async (nextJurisdiction: R2Jurisdiction) => {
+    setPreferredR2Jurisdiction(nextJurisdiction);
+    setSavingAwsRegion(true);
+    setAwsRegionFeedback(null);
+    setErrorMessage(null);
+    try {
+      await persistProfilePatch({
+        preferred_r2_jurisdiction: nextJurisdiction,
+      });
+      setAwsRegionFeedback(
+        nextJurisdiction === "eu"
+          ? "Jurisdicción Cloudflare R2 guardada: Europa (GDPR)."
+          : "Jurisdicción Cloudflare R2 guardada: Global Edge.",
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "No se pudo guardar tu jurisdicción de Cloudflare R2.",
+      );
+    } finally {
+      setSavingAwsRegion(false);
     }
   };
 
@@ -985,7 +1048,7 @@ export function AccountPanel({
         </div>
       </section>
 
-      {/* SECTION 2C: Preferred AWS S3 Region for New Trips */}
+      {/* SECTION 2C: Default Storage Engine (AWS S3 vs Cloudflare R2) */}
       <section
         aria-labelledby="aws-region-heading"
         className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
@@ -997,13 +1060,15 @@ export function AccountPanel({
               className="inline-flex items-center gap-2 font-[family-name:var(--font-serif)] text-2xl text-stone-900"
             >
               <Globe2 className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-              <span>Zona de almacenamiento AWS por defecto</span>
+              <span>Motor de almacenamiento por defecto</span>
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-stone-500">
-              Elige dónde residirán tus nuevos viajes para optimizar velocidad
-              de subida, privacidad (GDPR) y tarifa real de AWS S3. Los viajes
-              ya creados mantienen su región original para evitar costes de
-              transferencia entre regiones.
+              Escoge entre <strong>AWS S3 real</strong> (ideal para galerías
+              privadas o residencia exacta por país con hasta 50 GB/mes de
+              tráfico) o <strong>Cloudflare R2</strong> (tráfico CDN sin costes
+              de egress para tiendas y galerías con gran público). Cualquier
+              viaje en AWS S3 puede migrarse a Cloudflare R2 en 1 clic desde tu
+              Dashboard.
             </p>
           </div>
           {savingAwsRegion && (
@@ -1015,9 +1080,16 @@ export function AccountPanel({
         </div>
 
         <div className="mt-4">
-          <AwsRegionSelector
-            value={preferredAwsRegion}
-            onChange={(next) => void handleAwsRegionChange(next)}
+          <StorageBackendSelector
+            backend={preferredStorageBackend}
+            awsRegion={preferredAwsRegion}
+            r2Jurisdiction={preferredR2Jurisdiction}
+            onBackendChange={(next) => void handleStorageBackendChange(next)}
+            onAwsRegionChange={(next) => void handleAwsRegionChange(next)}
+            onR2JurisdictionChange={(next) =>
+              void handleR2JurisdictionChange(next)
+            }
+            capabilities={storageCapabilities}
             disabled={savingAwsRegion}
           />
         </div>

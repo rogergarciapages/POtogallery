@@ -20,6 +20,10 @@ import {
 import {
   AwsRegionCodeSchema,
   DEFAULT_AWS_REGION,
+  DEFAULT_R2_JURISDICTION,
+  DEFAULT_STORAGE_BACKEND,
+  R2JurisdictionSchema,
+  StorageBackendSchema,
 } from "./quota-scaling.js";
 import { QuotaUsageSchema } from "./quotas.js";
 
@@ -46,6 +50,8 @@ export const UserProfileSchema = z.object({
     .positive()
     .default(FREE_ACCOUNT_STORAGE_CAP_BYTES),
   preferredAwsRegion: AwsRegionCodeSchema.default(DEFAULT_AWS_REGION),
+  preferredStorageBackend: StorageBackendSchema.default(DEFAULT_STORAGE_BACKEND),
+  preferredR2Jurisdiction: R2JurisdictionSchema.default(DEFAULT_R2_JURISDICTION),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

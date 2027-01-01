@@ -1,18 +1,23 @@
 "use client";
 
 import {
+  AWS_S3_MONTHLY_EGRESS_CAP_GB,
   DEFAULT_AWS_REGION,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
+  R2_JURISDICTION_CATALOG,
   calculateQuotaUpgradeQuote,
   formatCurrencyCents,
   getAwsRegionSpec,
   type AwsScalingResult,
   type QuotaPaymentMethod,
   type QuotaUpgradeOrder,
+  type R2Jurisdiction,
+  type StorageMigrationQuote,
   type Trip,
 } from "@potoalbum/album-schema";
 import {
+  ArrowRightLeft,
   ArrowUpRight,
   Bitcoin,
   Check,
@@ -26,6 +31,7 @@ import {
   Server,
   Sliders,
   Wallet,
+  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -221,6 +227,225 @@ export function TripLimitsManager({
       : null;
 
   // Auto-confirm Stripe Checkout return if ?quota_order=...&stripe_session=... is present
+  // 1-Click AWS S3 -> Cloudflare R2 migration modal state
+  const [migrationTripId, setMigrationTripId] = useState<string | null>(null);
+  const [migrationJurisdiction, setMigrationJurisdiction] =
+    useState<R2Jurisdiction>("eu");
+  const [migrationQuote, setMigrationQuote] =
+    useState<StorageMigrationQuote | null>(null);
+  const [migrationObjectsCount, setMigrationObjectsCount] = useState<number>(0);
+  const [migrationLoadingQuote, setMigrationLoadingQuote] = useState(false);
+  const [migrationPendingJob, setMigrationPendingJob] = useState<{
+    id: string;
+    orderCode: string;
+    sessionId: string | null;
+  } | null>(null);
+  const [migrationRunning, setMigrationRunning] = useState(false);
+  const [migrationError, setMigrationError] = useState<string | null>(null);
+  const [migrationCompleted, setMigrationCompleted] = useState<{
+    orderCode: string;
+    migratedCount: number;
+    executionMode: string;
+    jurisdiction: R2Jurisdiction;
+  } | null>(null);
+
+  const migrationEntry = migrationTripId
+    ? items.find((i) => i.trip.id === migrationTripId) ?? null
+    : null;
+
+  const fetchMigrationQuote = async (
+    tripId: string,
+    jurisdiction: R2Jurisdiction,
+  ) => {
+    setMigrationLoadingQuote(true);
+    setMigrationError(null);
+    try {
+      const res = await fetch("/api/storage/migrate/quote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tripId, targetJurisdiction: jurisdiction }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        objectsCount?: number;
+        quote?: StorageMigrationQuote;
+      };
+      if (!res.ok || !data.quote) {
+        setMigrationError(
+          data.error ?? "No se pudo calcular el presupuesto de migración.",
+        );
+        return;
+      }
+      setMigrationQuote(data.quote);
+      setMigrationObjectsCount(data.objectsCount ?? 0);
+    } catch {
+      setMigrationError("Error de red calculando la migración a Cloudflare R2.");
+    } finally {
+      setMigrationLoadingQuote(false);
+    }
+  };
+
+  const openMigrationModal = async (entry: TripQuotaEntry) => {
+    const initialJurisdiction: R2Jurisdiction =
+      entry.trip.r2Jurisdiction === "global" ? "global" : "eu";
+    setMigrationTripId(entry.trip.id);
+    setMigrationJurisdiction(initialJurisdiction);
+    setMigrationQuote(null);
+    setMigrationPendingJob(null);
+    setMigrationCompleted(null);
+    setMigrationError(null);
+    await fetchMigrationQuote(entry.trip.id, initialJurisdiction);
+  };
+
+  const closeMigrationModal = () => {
+    setMigrationTripId(null);
+    setMigrationQuote(null);
+    setMigrationPendingJob(null);
+    setMigrationCompleted(null);
+    setMigrationError(null);
+  };
+
+  const handleStartMigration = async () => {
+    if (!migrationEntry) return;
+    setMigrationRunning(true);
+    setMigrationError(null);
+    try {
+      const res = await fetch("/api/storage/migrate/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tripId: migrationEntry.trip.id,
+          targetJurisdiction: migrationJurisdiction,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        completedImmediately?: boolean;
+        job?: { id: string; order_code: string };
+        trip?: Trip;
+        stripeCheckoutUrl?: string | null;
+        sessionId?: string | null;
+      };
+      if (!res.ok || !data.job) {
+        setMigrationError(
+          data.error ?? "No se pudo iniciar la migración a Cloudflare R2.",
+        );
+        return;
+      }
+
+      if (data.completedImmediately && data.trip) {
+        onTripUpgraded(data.trip);
+        setMigrationCompleted({
+          orderCode: data.job.order_code,
+          migratedCount: 0,
+          executionMode: "instant_switch",
+          jurisdiction: migrationJurisdiction,
+        });
+        return;
+      }
+
+      if (data.stripeCheckoutUrl) {
+        window.location.href = data.stripeCheckoutUrl;
+        return;
+      }
+
+      // Local sandbox mode (no live Stripe redirect): show confirm & execute button
+      setMigrationPendingJob({
+        id: data.job.id,
+        orderCode: data.job.order_code,
+        sessionId: data.sessionId ?? null,
+      });
+    } catch {
+      setMigrationError("Error de red iniciando la migración.");
+    } finally {
+      setMigrationRunning(false);
+    }
+  };
+
+  const handleExecuteMigration = async (
+    jobId: string,
+    stripeSessionId?: string | null,
+  ) => {
+    setMigrationRunning(true);
+    setMigrationError(null);
+    try {
+      const res = await fetch("/api/storage/migrate/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId,
+          stripeSessionId: stripeSessionId ?? undefined,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        job?: { order_code: string; target_jurisdiction?: string };
+        trip?: Trip | null;
+        migratedCount?: number;
+        executionMode?: string;
+      };
+      if (!res.ok || !data.trip) {
+        setMigrationError(
+          data.error ?? "No se pudo completar la migración a Cloudflare R2.",
+        );
+        return;
+      }
+      onTripUpgraded(data.trip);
+      setMigrationPendingJob(null);
+      setMigrationCompleted({
+        orderCode: data.job?.order_code ?? "MG",
+        migratedCount: data.migratedCount ?? 0,
+        executionMode: data.executionMode ?? "r2_live",
+        jurisdiction:
+          data.job?.target_jurisdiction === "global" ? "global" : "eu",
+      });
+    } catch {
+      setMigrationError("Error de red ejecutando la migración a Cloudflare R2.");
+    } finally {
+      setMigrationRunning(false);
+    }
+  };
+
+  // Auto-execute R2 migration upon return from Stripe Checkout
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const migJobId = params.get("migration_job");
+    const stripeSessionId = params.get("stripe_session");
+    if (!migJobId || !stripeSessionId) return;
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/storage/migrate/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: migJobId, stripeSessionId }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          job?: { order_code: string; target_jurisdiction?: string };
+          trip?: Trip | null;
+          migratedCount?: number;
+          executionMode?: string;
+        };
+        if (data.trip) {
+          onTripUpgraded(data.trip);
+          setMigrationTripId(data.trip.id);
+        }
+        setMigrationCompleted({
+          orderCode: data.job?.order_code ?? "MG",
+          migratedCount: data.migratedCount ?? 0,
+          executionMode: data.executionMode ?? "r2_live",
+          jurisdiction:
+            data.job?.target_jurisdiction === "global" ? "global" : "eu",
+        });
+        window.history.replaceState({}, "", "/dashboard#limites");
+      } catch {
+        // Ignore silent return failure
+      }
+    })();
+  }, [onTripUpgraded]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
@@ -579,13 +804,27 @@ export function TripLimitsManager({
                       >
                         {entry.trip.title}
                       </Link>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 font-mono text-[10px] text-stone-600">
-                        <Cloud className="h-3 w-3" aria-hidden="true" />
-                        <span>
-                          AWS {entry.trip.awsRegion ?? DEFAULT_AWS_REGION} ·{" "}
-                          {entry.trip.awsStorageClass ?? "STANDARD"}
+                      {entry.trip.storageBackend === "cloudflare_r2" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900">
+                          <Zap className="h-3 w-3" aria-hidden="true" />
+                          <span>
+                            Cloudflare R2 ·{" "}
+                            {(entry.trip.r2Jurisdiction ?? "eu").toUpperCase()} ·
+                            0 € egress
+                          </span>
                         </span>
-                      </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 font-mono text-[10px] text-stone-600">
+                          <Cloud className="h-3 w-3" aria-hidden="true" />
+                          <span>
+                            AWS S3 {entry.trip.awsRegion ?? DEFAULT_AWS_REGION} ·{" "}
+                            {entry.trip.awsStorageClass ?? "STANDARD"} ·{" "}
+                            {entry.trip.monthlyEgressCapGb ??
+                              AWS_S3_MONTHLY_EGRESS_CAP_GB}{" "}
+                            GB/mes
+                          </span>
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
@@ -639,8 +878,19 @@ export function TripLimitsManager({
                   )}
                 </div>
 
-                {/* Right: Upgrade & AWS Scale trigger */}
-                <div className="flex shrink-0 items-center justify-end">
+                {/* Right: 1-Click R2 Migration (for AWS S3 trips) + Upgrade & Scale trigger */}
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  {entry.trip.storageBackend !== "cloudflare_r2" && (
+                    <button
+                      type="button"
+                      onClick={() => void openMigrationModal(entry)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--canvas)] px-3.5 py-2 text-xs font-medium text-stone-800 transition-colors hover:border-stone-500"
+                      title="Migrar esta galería de AWS S3 a Cloudflare R2 (tráfico CDN sin coste de egress)"
+                    >
+                      <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Migrar a R2</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openModalForEntry(entry)}
@@ -1234,6 +1484,272 @@ export function TripLimitsManager({
                       {quote.totalCents > 0
                         ? `Continuar al pago (${formatCurrencyCents(quote.totalCents, "EUR")})`
                         : "Selecciona un límite superior"}
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </EditorModal>
+
+      {/* 1-Click AWS S3 -> Cloudflare R2 Migration Modal */}
+      <EditorModal
+        open={Boolean(migrationEntry)}
+        onClose={closeMigrationModal}
+        title="Migrar viaje a Cloudflare R2"
+        subtitle={
+          migrationEntry
+            ? `${migrationEntry.trip.title} · Tráfico CDN sin coste de egress (0 €/GB)`
+            : undefined
+        }
+      >
+        {migrationEntry && (
+          <div className="space-y-5">
+            {migrationCompleted ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-emerald-950">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2
+                      className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <p className="text-sm font-semibold">
+                        Migración completada a Cloudflare R2 (
+                        {migrationCompleted.jurisdiction.toUpperCase()})
+                      </p>
+                      <p className="mt-1 text-xs text-emerald-900/85">
+                        Orden{" "}
+                        <span className="font-mono font-semibold">
+                          {migrationCompleted.orderCode}
+                        </span>{" "}
+                        · {migrationCompleted.migratedCount}{" "}
+                        {migrationCompleted.migratedCount === 1
+                          ? "archivo verificado"
+                          : "archivos verificados"}{" "}
+                        · Tráfico CDN sin coste de salida (0 €/GB).
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={closeMigrationModal}
+                    className="cursor-pointer rounded-full bg-stone-900 px-5 py-2 text-xs font-medium text-stone-50 hover:bg-stone-800"
+                  >
+                    Volver al dashboard
+                  </button>
+                </div>
+              </div>
+            ) : migrationPendingJob ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 text-xs text-stone-700">
+                  <p className="font-semibold text-stone-900">
+                    Orden de migración preparada ({migrationPendingJob.orderCode})
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    Modo pruebas local (sin clave Stripe live): confirma para
+                    simular el cobro y ejecutar la migración a Cloudflare R2 sin
+                    romper tus enlaces compartidos.
+                  </p>
+                </div>
+                {migrationError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700"
+                  >
+                    {migrationError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={closeMigrationModal}
+                    className="cursor-pointer rounded-full border border-stone-200 px-4 py-2 text-xs text-stone-600"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={migrationRunning}
+                    onClick={() =>
+                      void handleExecuteMigration(
+                        migrationPendingJob.id,
+                        migrationPendingJob.sessionId,
+                      )
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-stone-900 px-5 py-2 text-xs font-medium text-stone-50 hover:bg-stone-800 disabled:opacity-60"
+                  >
+                    {migrationRunning && (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>Confirmar y ejecutar migración R2</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs leading-relaxed text-stone-600">
+                  Transfiere los archivos de{" "}
+                  <strong>
+                    AWS S3 ({migrationEntry.trip.awsRegion ?? DEFAULT_AWS_REGION})
+                  </strong>{" "}
+                  a <strong>Cloudflare R2</strong> en un solo paso. Tus enlaces
+                  compartidos se mantienen intactos y eliminas el límite de 50
+                  GB/mes de tráfico saliente.
+                </p>
+
+                {/* Target R2 Jurisdiction */}
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600">
+                    1. Jurisdicción destino en Cloudflare R2
+                  </p>
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {R2_JURISDICTION_CATALOG.map((item) => {
+                      const active = migrationJurisdiction === item.code;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          onClick={() => {
+                            setMigrationJurisdiction(item.code);
+                            void fetchMigrationQuote(
+                              migrationEntry.trip.id,
+                              item.code,
+                            );
+                          }}
+                          className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                            active
+                              ? "hl-p3"
+                              : "border-[var(--hairline)] bg-[var(--canvas)] text-stone-800 hover:border-stone-400"
+                          }`}
+                        >
+                          <p className="text-xs font-semibold">
+                            {item.shortLabel}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[10px] opacity-80">
+                            {item.jurisdiction}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Transparent One-Time Migration Quote */}
+                <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--surface-subtle)] p-4 text-xs">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-600">
+                    2. Desglose transparente (pago único)
+                  </p>
+                  {migrationLoadingQuote || !migrationQuote ? (
+                    <div className="mt-3 flex items-center gap-2 text-stone-500">
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>Calculando tamaño y coste único de salida AWS...</span>
+                    </div>
+                  ) : (
+                    <dl className="mt-3 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <dt className="text-stone-600">
+                          Volumen actual a migrar ({migrationObjectsCount}{" "}
+                          {migrationObjectsCount === 1 ? "archivo" : "archivos"})
+                        </dt>
+                        <dd className="font-mono font-medium text-stone-900">
+                          {formatBytesCompact(migrationQuote.storedBytes)}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <dt className="text-stone-600">
+                          Salida única AWS S3 ({migrationQuote.sourceAwsRegion} ·{" "}
+                          {migrationQuote.awsOneTimeEgressRateEurPerGb.toFixed(3)}{" "}
+                          €/GB)
+                        </dt>
+                        <dd className="font-mono text-stone-900">
+                          {formatCurrencyCents(
+                            migrationQuote.awsOneTimeEgressCents,
+                            "EUR",
+                          )}
+                        </dd>
+                      </div>
+                      {!migrationQuote.isFreeInstantSwitch && (
+                        <div className="flex items-center justify-between">
+                          <dt className="text-stone-600">
+                            Margen operativo gitphoto (15 % · mín. pasarela 1,50 €)
+                          </dt>
+                          <dd className="font-mono text-stone-900">
+                            {formatCurrencyCents(
+                              migrationQuote.totalCents -
+                                migrationQuote.awsOneTimeEgressCents,
+                              "EUR",
+                            )}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="flex items-baseline justify-between border-t border-[var(--hairline)] pt-2">
+                        <dt className="font-semibold text-stone-900">
+                          Total migración (tráfico futuro: 0,00 €/GB)
+                        </dt>
+                        <dd className="font-mono text-base font-bold text-stone-900">
+                          {migrationQuote.isFreeInstantSwitch
+                            ? "0,00 € (cambio gratis)"
+                            : formatCurrencyCents(
+                                migrationQuote.totalCents,
+                                "EUR",
+                              )}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </div>
+
+                {migrationError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700"
+                  >
+                    {migrationError}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+                  <button
+                    type="button"
+                    onClick={closeMigrationModal}
+                    className="cursor-pointer rounded-full border border-stone-200 px-4 py-2 text-xs text-stone-600 hover:border-stone-400"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      migrationRunning ||
+                      migrationLoadingQuote ||
+                      !migrationQuote
+                    }
+                    onClick={() => void handleStartMigration()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-stone-900 px-5 py-2.5 text-xs font-medium text-stone-50 hover:bg-stone-800 disabled:opacity-50"
+                  >
+                    {migrationRunning ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {migrationQuote?.isFreeInstantSwitch
+                        ? "Cambiar gratis a Cloudflare R2"
+                        : migrationQuote
+                          ? `Migrar a R2 (${formatCurrencyCents(migrationQuote.totalCents, "EUR")})`
+                          : "Migrar a Cloudflare R2"}
                     </span>
                   </button>
                 </div>

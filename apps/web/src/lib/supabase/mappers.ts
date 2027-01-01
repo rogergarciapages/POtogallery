@@ -14,6 +14,7 @@ import {
   QUOTA_CATEGORY_LABELS,
   parseAwsRegionCode,
   parseAwsScalingResult,
+  parseEgressGuardMode,
   parseEscrowOrder,
   parseGallery,
   parseGalleryCategoryMeta,
@@ -27,7 +28,9 @@ import {
   parseNoteContent,
   parsePremiumSubscriptionOrder,
   parseQuotaUpgradeOrder,
+  parseR2Jurisdiction,
   parseShippingAddress,
+  parseStorageBackend,
   parseTrip,
   parseTripLayoutConfig,
   parseUserDashboardStats,
@@ -63,6 +66,8 @@ export interface ProfileRow {
   premium_renews_at?: string | null;
   account_storage_cap_bytes?: number | string | null;
   preferred_aws_region?: string | null;
+  preferred_storage_backend?: string | null;
+  preferred_r2_jurisdiction?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -110,6 +115,10 @@ export interface TripRow {
   aws_region?: string | null;
   aws_storage_class?: string | null;
   aws_lifecycle_rule_id?: string | null;
+  storage_backend?: string | null;
+  r2_jurisdiction?: string | null;
+  egress_guard_mode?: string | null;
+  monthly_egress_cap_gb?: number | null;
   share_views: number;
   inherit_gallery_style?: boolean | null;
   layout_config?: Record<string, unknown> | null;
@@ -192,6 +201,8 @@ export function mapProfileRow(row: ProfileRow): UserProfile {
         ? Number(row.account_storage_cap_bytes)
         : FREE_ACCOUNT_STORAGE_CAP_BYTES,
     preferredAwsRegion: parseAwsRegionCode(row.preferred_aws_region),
+    preferredStorageBackend: parseStorageBackend(row.preferred_storage_backend),
+    preferredR2Jurisdiction: parseR2Jurisdiction(row.preferred_r2_jurisdiction),
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
   });
@@ -319,6 +330,14 @@ export function mapTripRow(row: TripRow): Trip {
         ? row.aws_storage_class
         : "STANDARD",
     awsLifecycleRuleId: row.aws_lifecycle_rule_id ?? null,
+    storageBackend: parseStorageBackend(row.storage_backend),
+    r2Jurisdiction: parseR2Jurisdiction(row.r2_jurisdiction),
+    egressGuardMode: parseEgressGuardMode(row.egress_guard_mode),
+    monthlyEgressCapGb:
+      typeof row.monthly_egress_cap_gb === "number" &&
+      row.monthly_egress_cap_gb > 0
+        ? row.monthly_egress_cap_gb
+        : 50,
     shareViews: row.share_views,
     inheritGalleryStyle: row.inherit_gallery_style ?? true,
     layoutConfig: row.layout_config

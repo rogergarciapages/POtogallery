@@ -77,6 +77,64 @@ export async function createStripeQuotaSession(params: {
   };
 }
 
+export async function createStripeMigrationSession(params: {
+  jobId: string;
+  orderCode: string;
+  tripTitle: string;
+  amountCents: number;
+  storedGb: number;
+  sourceAwsRegion: string;
+  targetJurisdiction: string;
+  origin: string;
+}): Promise<StripeSessionOutput> {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+
+  if (!secretKey) {
+    return {
+      sessionId: `cs_test_mig_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`,
+      checkoutUrl: null,
+      isLiveStripe: false,
+    };
+  }
+
+  const body = new URLSearchParams({
+    mode: "payment",
+    success_url: `${params.origin}/dashboard?migration_job=${params.jobId}&stripe_session={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${params.origin}/dashboard?migration_cancelled=${params.jobId}`,
+    "line_items[0][price_data][currency]": "eur",
+    "line_items[0][price_data][unit_amount]": String(params.amountCents),
+    "line_items[0][price_data][product_data][name]": `gitphoto · Migración a Cloudflare R2 (${params.tripTitle})`,
+    "line_items[0][price_data][product_data][description]": `Transferencia única AWS S3 (${params.sourceAwsRegion}) → Cloudflare R2 (${params.targetJurisdiction.toUpperCase()}) · ${params.storedGb.toFixed(2)} GB · CDN 0 € egress`,
+    "line_items[0][quantity]": "1",
+    "metadata[migration_job_id]": params.jobId,
+    "metadata[order_code]": params.orderCode,
+  });
+
+  const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: body.toString(),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Stripe Migration Checkout error (${response.status})`);
+  }
+
+  const session = (await response.json()) as {
+    id: string;
+    url?: string | null;
+  };
+
+  return {
+    sessionId: session.id,
+    checkoutUrl: session.url ?? null,
+    isLiveStripe: true,
+  };
+}
+
 export async function createStripePremiumSession(params: {
   orderId: string;
   orderCode: string;

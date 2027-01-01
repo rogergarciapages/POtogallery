@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AccountPanel } from "@/features/auth/AccountPanel";
 import { isSiteAdmin } from "@/lib/auth/admin";
+import { getConfiguredStorageCapabilities } from "@/lib/storage/s3-client";
 import {
   mapGitCommitRow,
   mapGitTokenRow,
@@ -170,6 +171,7 @@ export default async function AccountPage({
     mapGitCommitRow,
   );
   const headlessCliReady = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const storageCapabilities = getConfiguredStorageCapabilities();
 
   const isPremium = isUserPremiumActive({
     tier: profile.subscriptionTier,
@@ -195,6 +197,7 @@ export default async function AccountPage({
         initialGitTokens={gitTokens}
         initialGitCommits={gitCommits}
         headlessCliReady={headlessCliReady}
+        storageCapabilities={storageCapabilities}
         initialTab={initialTab}
       />
     </div>

@@ -3,11 +3,18 @@ import { GalleryVisibilitySchema } from "./gallery.js";
 import { TripLayoutConfigSchema } from "./layout.js";
 import { MediaAssetSchema } from "./media.js";
 import {
+  AWS_S3_MONTHLY_EGRESS_CAP_GB,
   AwsRegionCodeSchema,
   AwsStorageClassSchema,
   DEFAULT_AWS_REGION,
+  DEFAULT_EGRESS_GUARD_MODE,
   DEFAULT_GALLERY_LIMIT_BYTES,
   DEFAULT_GALLERY_RETENTION_DAYS,
+  DEFAULT_R2_JURISDICTION,
+  DEFAULT_STORAGE_BACKEND,
+  EgressGuardModeSchema,
+  R2JurisdictionSchema,
+  StorageBackendSchema,
 } from "./quota-scaling.js";
 import { QuotaCategorySchema } from "./quotas.js";
 import { StorageLocationSchema } from "./storage.js";
@@ -76,6 +83,15 @@ export const TripSchema = z.object({
   awsRegion: AwsRegionCodeSchema.default(DEFAULT_AWS_REGION).optional(),
   awsStorageClass: AwsStorageClassSchema.optional(),
   awsLifecycleRuleId: z.string().min(1).nullable().optional(),
+  storageBackend: StorageBackendSchema.default(DEFAULT_STORAGE_BACKEND).optional(),
+  r2Jurisdiction: R2JurisdictionSchema.default(DEFAULT_R2_JURISDICTION).optional(),
+  egressGuardMode: EgressGuardModeSchema.default(DEFAULT_EGRESS_GUARD_MODE).optional(),
+  monthlyEgressCapGb: z
+    .number()
+    .int()
+    .positive()
+    .default(AWS_S3_MONTHLY_EGRESS_CAP_GB)
+    .optional(),
   shareViews: z.number().int().nonnegative().optional(),
   inheritGalleryStyle: z.boolean().optional(),
   layoutConfig: TripLayoutConfigSchema.optional(),

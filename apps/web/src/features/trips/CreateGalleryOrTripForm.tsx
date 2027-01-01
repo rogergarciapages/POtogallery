@@ -1,17 +1,24 @@
 "use client";
 
 import {
+  AWS_S3_MONTHLY_EGRESS_CAP_GB,
   DEFAULT_AWS_REGION,
+  DEFAULT_EGRESS_GUARD_MODE,
   DEFAULT_GALLERY_CATEGORY_META,
+  DEFAULT_R2_JURISDICTION,
+  DEFAULT_STORAGE_BACKEND,
   GALLERY_CATEGORY_CATALOG,
   getAwsRegionSpec,
   parseGalleryCategoryMeta,
   resolveTripDefaultLimits,
   type AwsRegionCode,
+  type EgressGuardMode,
   type Gallery,
   type GalleryCategory,
   type GalleryShareMode,
   type GalleryVisibility,
+  type R2Jurisdiction,
+  type StorageBackend,
 } from "@potoalbum/album-schema";
 import {
   ArrowLeft,
@@ -26,7 +33,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AwsRegionSelector } from "@/components/AwsRegionSelector";
+import { StorageBackendSelector } from "@/components/StorageBackendSelector";
+import type { ConfiguredStorageCapabilities } from "@/lib/storage/s3-client";
 import { createClient } from "@/lib/supabase/client";
 import { mapGalleryRow, slugify, type GalleryRow } from "@/lib/supabase/mappers";
 
@@ -37,6 +45,9 @@ interface CreateGalleryOrTripFormProps {
   preselectedGalleryId?: string;
   isPremium?: boolean;
   defaultAwsRegion?: AwsRegionCode;
+  defaultStorageBackend?: StorageBackend;
+  defaultR2Jurisdiction?: R2Jurisdiction;
+  storageCapabilities?: ConfiguredStorageCapabilities;
 }
 
 const VISIBILITY_OPTIONS: Array<{
@@ -72,6 +83,9 @@ export function CreateGalleryOrTripForm({
   preselectedGalleryId,
   isPremium = false,
   defaultAwsRegion = DEFAULT_AWS_REGION,
+  defaultStorageBackend = DEFAULT_STORAGE_BACKEND,
+  defaultR2Jurisdiction = DEFAULT_R2_JURISDICTION,
+  storageCapabilities,
 }: CreateGalleryOrTripFormProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"trip" | "gallery">("trip");
@@ -113,6 +127,15 @@ export function CreateGalleryOrTripForm({
     useState<GalleryVisibility>("private");
   const [tripAwsRegion, setTripAwsRegion] =
     useState<AwsRegionCode>(defaultAwsRegion);
+  const [tripStorageBackend, setTripStorageBackend] = useState<StorageBackend>(
+    defaultStorageBackend,
+  );
+  const [tripR2Jurisdiction, setTripR2Jurisdiction] = useState<R2Jurisdiction>(
+    defaultR2Jurisdiction,
+  );
+  const [tripEgressGuard, setTripEgressGuard] = useState<EgressGuardMode>(
+    DEFAULT_EGRESS_GUARD_MODE,
+  );
   const [showRegionPicker, setShowRegionPicker] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -233,6 +256,13 @@ export function CreateGalleryOrTripForm({
           expires_at: expiresAtIso,
           aws_region: tripAwsRegion,
           aws_storage_class: tripDefaults.awsStorageClass,
+          storage_backend: tripStorageBackend,
+          r2_jurisdiction: tripR2Jurisdiction,
+          egress_guard_mode: tripEgressGuard,
+          monthly_egress_cap_gb:
+            tripStorageBackend === "cloudflare_r2"
+              ? 10000
+              : AWS_S3_MONTHLY_EGRESS_CAP_GB,
           inherit_gallery_style: Boolean(parentGallery),
           ...(parentGallery?.layoutConfig
             ? { layout_config: parentGallery.layoutConfig }
@@ -477,7 +507,7 @@ export function CreateGalleryOrTripForm({
             </div>
           </fieldset>
 
-          {/* Discreet on-demand AWS region disclosure (zero friction by default) */}
+          {/* Discreet on-demand Storage Engine disclosure (AWS S3 vs Cloudflare R2) */}
           <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--canvas)]/70 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs text-stone-700">
@@ -486,13 +516,26 @@ export function CreateGalleryOrTripForm({
                   aria-hidden="true"
                 />
                 <span>
-                  Zona AWS del viaje:{" "}
-                  <strong className="font-semibold text-stone-900">
-                    {getAwsRegionSpec(tripAwsRegion).shortLabel}
-                  </strong>{" "}
-                  <span className="font-mono text-[11px] text-stone-500">
-                    ({tripAwsRegion})
-                  </span>
+                  Almacenamiento:{" "}
+                  {tripStorageBackend === "cloudflare_r2" ? (
+                    <>
+                      <strong className="font-semibold text-stone-900">
+                        Cloudflare R2 ({tripR2Jurisdiction === "eu" ? "Europa GDPR" : "Global Edge"})
+                      </strong>{" "}
+                      <span className="font-mono text-[11px] text-emerald-700">
+                        · 0 € egress
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <strong className="font-semibold text-stone-900">
+                        AWS S3 · {getAwsRegionSpec(tripAwsRegion).shortLabel}
+                      </strong>{" "}
+                      <span className="font-mono text-[11px] text-stone-500">
+                        ({tripAwsRegion} · 50 GB/mes)
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
               <button
@@ -501,7 +544,9 @@ export function CreateGalleryOrTripForm({
                 onClick={() => setShowRegionPicker((prev) => !prev)}
                 className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-stone-700 underline decoration-stone-300 underline-offset-4 hover:text-stone-900"
               >
-                <span>{showRegionPicker ? "Ocultar zonas" : "Cambiar zona"}</span>
+                <span>
+                  {showRegionPicker ? "Ocultar opciones" : "Cambiar motor / zona"}
+                </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${
                     showRegionPicker ? "rotate-180" : ""
@@ -514,12 +559,21 @@ export function CreateGalleryOrTripForm({
             {showRegionPicker && (
               <div className="mt-3.5 space-y-2.5 border-t border-[var(--hairline)] pt-3.5">
                 <p className="text-[11px] leading-relaxed text-stone-500">
-                  La zona queda fijada para este viaje al crearlo (evitando
-                  costes de transferencia entre regiones al subir tus fotos).
+                  Elige <strong>AWS S3</strong> para galerías privadas o
+                  residencia exacta por país (migrable a R2 en 1 clic si supera
+                  50 GB de tráfico), o <strong>Cloudflare R2</strong> para
+                  tiendas y alto tráfico desde el primer día.
                 </p>
-                <AwsRegionSelector
-                  value={tripAwsRegion}
-                  onChange={setTripAwsRegion}
+                <StorageBackendSelector
+                  backend={tripStorageBackend}
+                  awsRegion={tripAwsRegion}
+                  r2Jurisdiction={tripR2Jurisdiction}
+                  egressGuardMode={tripEgressGuard}
+                  onBackendChange={setTripStorageBackend}
+                  onAwsRegionChange={setTripAwsRegion}
+                  onR2JurisdictionChange={setTripR2Jurisdiction}
+                  onEgressGuardChange={setTripEgressGuard}
+                  capabilities={storageCapabilities}
                   compact
                 />
               </div>

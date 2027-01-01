@@ -43,8 +43,12 @@ const PROVIDER_LABELS: Record<
     summary: "Almacenamiento de objetos con trazabilidad por viaje.",
   },
   aws: {
-    label: "AWS",
-    summary: "Preservación multi-región y control de retención real.",
+    label: "AWS S3",
+    summary: "Preservación multi-región por país y control de retención real.",
+  },
+  "cloudflare-r2": {
+    label: "Cloudflare R2",
+    summary: "Entrega CDN global con 0 €/GB de tráfico saliente para alto tráfico.",
   },
 };
 
