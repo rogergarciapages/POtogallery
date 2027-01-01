@@ -57,6 +57,12 @@ export function generateGitAccessToken(): {
   return { rawToken, tokenPrefix, tokenHash };
 }
 
+function normalizeIso(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
 export function mapGitTokenRow(row: GitAccessTokenRow): GitAccessTokenSummary {
   const validScopes = (row.scopes ?? []).filter(
     (s): s is GitTokenScope =>
@@ -70,10 +76,10 @@ export function mapGitTokenRow(row: GitAccessTokenRow): GitAccessTokenSummary {
       validScopes.length > 0
         ? validScopes
         : ["trips:read", "trips:write", "media:upload"],
-    lastUsedAt: row.last_used_at,
-    expiresAt: row.expires_at,
-    revokedAt: row.revoked_at,
-    createdAt: row.created_at,
+    lastUsedAt: normalizeIso(row.last_used_at),
+    expiresAt: normalizeIso(row.expires_at),
+    revokedAt: normalizeIso(row.revoked_at),
+    createdAt: normalizeIso(row.created_at) ?? new Date().toISOString(),
   });
 }
 
@@ -102,7 +108,7 @@ export function mapGitCommitRow(row: GitSyncCommitRow): GitSyncCommitRecord {
     stripGps: Boolean(row.strip_gps),
     source,
     status,
-    createdAt: row.created_at,
+    createdAt: normalizeIso(row.created_at) ?? new Date().toISOString(),
   });
 }
 

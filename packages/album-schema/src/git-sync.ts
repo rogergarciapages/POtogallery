@@ -51,10 +51,10 @@ export const GitAccessTokenSummarySchema = z.object({
   name: z.string().min(1),
   tokenPrefix: z.string().min(4).max(32),
   scopes: z.array(GitTokenScopeSchema).min(1),
-  lastUsedAt: z.string().datetime().nullable().optional(),
-  expiresAt: z.string().datetime().nullable().optional(),
-  revokedAt: z.string().datetime().nullable().optional(),
-  createdAt: z.string().datetime(),
+  lastUsedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  revokedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  createdAt: z.string().datetime({ offset: true }),
 });
 export type GitAccessTokenSummary = z.infer<typeof GitAccessTokenSummarySchema>;
 
@@ -100,7 +100,7 @@ export const GitSyncAssetInputSchema = z.object({
   alt: z.string().max(240).optional(),
   caption: z.string().max(320).optional(),
   locationLabel: z.string().max(120).optional(),
-  capturedAt: z.string().datetime().optional(),
+  capturedAt: z.string().datetime({ offset: true }).optional(),
   order: z.number().int().nonnegative().optional(),
   storageObjectKey: z.string().min(1).max(400).optional(),
   publicUrl: z.string().min(1).max(1000).optional(),
@@ -166,7 +166,7 @@ export const GitSyncCommitRecordSchema = z.object({
   source: z.enum(["cli", "github_webhook", "web_dry_run"]).default("cli"),
   status: GitSyncCommitStatusSchema.default("synced"),
   planId: PlanIdSchema.optional(),
-  createdAt: z.string().datetime(),
+  createdAt: z.string().datetime({ offset: true }),
 });
 export type GitSyncCommitRecord = z.infer<typeof GitSyncCommitRecordSchema>;
 

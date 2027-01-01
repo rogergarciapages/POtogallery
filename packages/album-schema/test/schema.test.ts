@@ -1379,7 +1379,8 @@ test("Git Pro sync contracts validate manifests, sha256 presign requests, tokens
     bytesDelta: 1_240_000,
     source: "cli",
     status: "synced",
-    createdAt: nowIso,
+    // Verify Postgres/Supabase +00:00 offset timestamps validate cleanly
+    createdAt: "2027-01-01T11:14:16.216904+00:00",
   });
   assert.equal(commitRecord.status, "synced");
 });

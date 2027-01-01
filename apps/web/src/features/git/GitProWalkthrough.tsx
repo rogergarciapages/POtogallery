@@ -24,7 +24,7 @@ import { useEffect, useState, type FormEvent } from "react";
 interface GitProWalkthroughProps {
   initialTokens: GitAccessTokenSummary[];
   initialCommits: GitSyncCommitRecord[];
-  headlessCliReady: boolean;
+  headlessCliReady?: boolean;
 }
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -42,7 +42,6 @@ function formatDateTime(iso: string | null | undefined): string {
 export function GitProWalkthrough({
   initialTokens,
   initialCommits,
-  headlessCliReady,
 }: GitProWalkthroughProps) {
   const [tokens, setTokens] = useState<GitAccessTokenSummary[]>(initialTokens);
   const [commits, setCommits] = useState<GitSyncCommitRecord[]>(initialCommits);
@@ -104,13 +103,21 @@ export function GitProWalkthrough({
           expiresInDays: days,
         }),
       });
-      const data = (await res.json()) as {
+      const rawText = await res.text();
+      let data: {
         error?: string;
         token?: GitAccessTokenSummary;
         secretToken?: string;
-      };
+      } = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+      } catch {
+        // Non-JSON server response
+      }
       if (!res.ok || !data.token) {
-        setErrorMsg(data.error ?? "No se pudo crear el token Git.");
+        setErrorMsg(
+          data.error ?? `No se pudo crear el token Git (HTTP ${res.status}).`,
+        );
         return;
       }
       setTokens((prev) => [data.token!, ...prev]);
@@ -311,18 +318,6 @@ jobs:
             </Link>
           </div>
         </div>
-
-        {!headlessCliReady && (
-          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
-            <strong>Entorno local detectado:</strong> el botón de prueba{" "}
-            <em>Dry-run</em> funciona ahora mismo con tu sesión activa. Para
-            ejecutar el CLI o GitHub Actions con{" "}
-            <code className="font-mono">Authorization: Bearer poto_git_...</code>{" "}
-            sin cookies, añade{" "}
-            <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> al
-            entorno del servidor.
-          </div>
-        )}
       </section>
 
       {errorMsg && (
