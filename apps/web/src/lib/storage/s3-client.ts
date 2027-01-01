@@ -88,10 +88,20 @@ export function resolveS3CompatibleTarget(params: {
     }
 
     const publicBaseUrl = (
+      (jurisdiction === "eu"
+        ? process.env.R2_PUBLIC_URL_EU?.trim()
+        : process.env.R2_PUBLIC_URL_GLOBAL?.trim()) ||
       process.env.R2_PUBLIC_URL?.trim() ||
       process.env.NEXT_PUBLIC_MEDIA_CDN_URL?.trim() ||
       `https://media.gitphoto.com`
     ).replace(/\/+$/, "");
+
+    // Cloudflare R2 requires the jurisdiction-specific endpoint (`<accountId>.eu.r2.cloudflarestorage.com`)
+    // for EU-jurisdiction buckets, and `<accountId>.r2.cloudflarestorage.com` for default/global buckets.
+    const endpointHost =
+      jurisdiction === "eu"
+        ? `${accountId}.eu.r2.cloudflarestorage.com`
+        : `${accountId}.r2.cloudflarestorage.com`;
 
     return {
       backend: "cloudflare_r2",
@@ -99,7 +109,7 @@ export function resolveS3CompatibleTarget(params: {
       signingRegion: "auto",
       logicalRegion: jurisdiction,
       bucket,
-      endpointHost: `${accountId}.r2.cloudflarestorage.com`,
+      endpointHost,
       pathStyle: true,
       accessKeyId,
       secretAccessKey,
