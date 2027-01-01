@@ -174,6 +174,9 @@ export function LandingPage({
             <Link href="/transparency" className="hover:text-stone-900">
               Transparencia
             </Link>
+            <Link href="/docs" className="hover:text-stone-900">
+              Docs
+            </Link>
             <Link
               href={isAuthenticated ? "/dashboard" : "/login"}
               className="hover:text-stone-900"

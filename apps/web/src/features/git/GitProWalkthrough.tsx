@@ -302,6 +302,13 @@ jobs:
             <p className="mt-1 font-mono font-semibold text-stone-900">
               {activeTokensCount} tokens activos · {commits.length} commits
             </p>
+            <Link
+              href="/docs/git-repositorios"
+              className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-stone-800 underline decoration-stone-300 underline-offset-4 hover:text-stone-950"
+            >
+              <span>Ver docs completas (docs.gitphoto.com)</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </Link>
           </div>
         </div>
 

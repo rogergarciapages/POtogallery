@@ -70,6 +70,12 @@ export function SiteHeader({
                 Transparencia
               </Link>
               <Link
+                href="/docs"
+                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 md:inline"
+              >
+                Docs
+              </Link>
+              <Link
                 href="/admin"
                 className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 lg:inline"
               >
@@ -132,6 +138,12 @@ export function SiteHeader({
                 className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 sm:inline"
               >
                 Transparencia
+              </Link>
+              <Link
+                href="/docs"
+                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Docs
               </Link>
               <ThemeToggle />
               <Link
