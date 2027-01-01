@@ -5,6 +5,7 @@ import {
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CreateGalleryOrTripForm } from "@/features/trips/CreateGalleryOrTripForm";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   extractSubscriptionState,
@@ -81,6 +82,7 @@ export default async function CreatePage({
         userLabel={displayName}
         avatarUrl={avatarUrl}
         isPremium={isPremium}
+        isAdmin={isSiteAdmin(user)}
       />
       <CreateGalleryOrTripForm
         userId={user.id}

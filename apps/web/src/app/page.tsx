@@ -1,5 +1,6 @@
 import { isUserPremiumActive } from "@potoalbum/album-schema";
 import { LandingPage } from "@/features/landing/LandingPage";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   extractSubscriptionState,
@@ -47,6 +48,7 @@ export default async function HomePage() {
       userLabel={userLabel}
       avatarUrl={avatarUrl}
       isPremium={isPremium}
+      isAdmin={isSiteAdmin(user)}
     />
   );
 }

@@ -12,8 +12,19 @@ export const GearCategorySchema = z.enum([
   "bag",
   "accessory",
   "other",
+  "general_product",
 ]);
 export type GearCategory = z.infer<typeof GearCategorySchema>;
+
+export const PHOTO_GEAR_CATEGORIES = [
+  "camera",
+  "lens",
+  "film",
+  "filter",
+  "bag",
+  "accessory",
+  "other",
+] as const;
 
 export const GEAR_CATEGORY_LABELS: Record<GearCategory, string> = {
   camera: "Cámara",
@@ -22,7 +33,8 @@ export const GEAR_CATEGORY_LABELS: Record<GearCategory, string> = {
   filter: "Filtro",
   bag: "Mochila / Bolsa",
   accessory: "Trípode / Flash / Accesorio",
-  other: "Otro material",
+  other: "Otro material fotográfico",
+  general_product: "Otro producto",
 };
 
 export const GearConditionSchema = z.enum([
@@ -84,6 +96,11 @@ export const GearSpecsSchema = z.object({
   weatherSealed: z.boolean().optional(),
   // Accessory / Other
   compatibility: z.string().max(120).optional(),
+  // General product (non-photographic marketplace items)
+  productType: z.string().max(80).optional(),
+  dimensions: z.string().max(80).optional(),
+  color: z.string().max(60).optional(),
+  warranty: z.string().max(120).optional(),
 });
 export type GearSpecs = z.infer<typeof GearSpecsSchema>;
 
@@ -125,7 +142,7 @@ export const GearItemSchema = z.object({
   notes: z.string().max(240).optional(),
   specs: GearSpecsSchema.optional(),
   sale: GearSaleInfoSchema.optional(),
-  createdAt: z.string().datetime().optional(),
+  createdAt: z.string().datetime({ offset: true }).optional(),
 });
 export type GearItem = z.infer<typeof GearItemSchema>;
 

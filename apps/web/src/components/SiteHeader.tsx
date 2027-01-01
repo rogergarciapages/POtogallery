@@ -7,6 +7,7 @@ interface SiteHeaderProps {
   userLabel?: string;
   avatarUrl?: string | null;
   isPremium?: boolean;
+  isAdmin?: boolean;
 }
 
 export function SiteHeader({
@@ -14,6 +15,7 @@ export function SiteHeader({
   userLabel,
   avatarUrl,
   isPremium = false,
+  isAdmin = false,
 }: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--hairline)]/80 bg-[var(--canvas)]/90 backdrop-blur-md">
@@ -75,12 +77,14 @@ export function SiteHeader({
               >
                 Docs
               </Link>
-              <Link
-                href="/admin"
-                className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 lg:inline"
-              >
-                Admin
-              </Link>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="hidden text-sm text-stone-500 transition-colors hover:text-stone-900 lg:inline"
+                >
+                  Admin
+                </Link>
+              )}
               <Link
                 href="/account"
                 className="inline-flex items-center gap-2 text-sm text-stone-600 transition-colors hover:text-stone-900"

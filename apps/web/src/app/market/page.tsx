@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { MarketplaceIndexView } from "@/features/market/MarketplaceIndexView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   mapGearListingRow,
@@ -60,6 +61,7 @@ export default async function MarketplaceIndexPage() {
         isAuthenticated={Boolean(user)}
         userLabel={userLabel}
         avatarUrl={userAvatar}
+        isAdmin={isSiteAdmin(user)}
       />
       <MarketplaceIndexView
         listings={listings}

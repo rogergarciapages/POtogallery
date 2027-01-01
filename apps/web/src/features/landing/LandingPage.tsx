@@ -16,6 +16,7 @@ interface LandingPageProps {
   userLabel?: string;
   avatarUrl?: string | null;
   isPremium?: boolean;
+  isAdmin?: boolean;
 }
 
 export function LandingPage({
@@ -23,6 +24,7 @@ export function LandingPage({
   userLabel,
   avatarUrl,
   isPremium = false,
+  isAdmin = false,
 }: LandingPageProps) {
   const primaryHref = isAuthenticated ? "/create" : "/login?mode=signup";
   const primaryLabel = isAuthenticated
@@ -36,6 +38,7 @@ export function LandingPage({
         userLabel={userLabel}
         avatarUrl={avatarUrl}
         isPremium={isPremium}
+        isAdmin={isAdmin}
       />
 
       <main>

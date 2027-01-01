@@ -2,6 +2,7 @@ import { isUserPremiumActive } from "@potoalbum/album-schema";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { DashboardView } from "@/features/dashboard/DashboardView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   computeUserDashboardStats,
@@ -178,6 +179,7 @@ export default async function DashboardPage() {
         userLabel={displayName}
         avatarUrl={avatarUrl}
         isPremium={isPremium}
+        isAdmin={isSiteAdmin(user)}
       />
       <DashboardView
         userId={user.id}

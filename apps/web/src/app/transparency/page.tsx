@@ -7,6 +7,7 @@ import {
 } from "@potoalbum/album-schema";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TransparencyView } from "@/components/TransparencyView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { INITIAL_TRANSPARENCY_AGGREGATE } from "@/lib/demo-seed";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/server";
@@ -229,6 +230,7 @@ export default async function TransparencyPage() {
         isAuthenticated={Boolean(user)}
         userLabel={userLabel}
         avatarUrl={avatarUrl}
+        isAdmin={isSiteAdmin(user)}
       />
       <TransparencyView
         aggregate={aggregate}

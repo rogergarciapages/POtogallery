@@ -5,6 +5,7 @@ import {
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AccountPanel } from "@/features/auth/AccountPanel";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import {
   mapGitCommitRow,
   mapGitTokenRow,
@@ -182,6 +183,7 @@ export default async function AccountPage({
         userLabel={profile.displayName || user.email}
         avatarUrl={profile.avatarUrl}
         isPremium={isPremium}
+        isAdmin={isSiteAdmin(user)}
       />
       <AccountPanel
         email={user.email ?? ""}

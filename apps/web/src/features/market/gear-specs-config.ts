@@ -4,6 +4,7 @@ import {
   Backpack,
   Camera,
   Film,
+  Package,
   Sparkles,
   Wrench,
   Zap,
@@ -18,7 +19,7 @@ export interface GearCategoryMeta {
   Icon: typeof Camera;
 }
 
-export const GEAR_CATEGORY_LIST: GearCategoryMeta[] = [
+export const PHOTO_GEAR_CATEGORY_LIST: GearCategoryMeta[] = [
   {
     id: "camera",
     label: "Cámaras",
@@ -69,12 +70,36 @@ export const GEAR_CATEGORY_LIST: GearCategoryMeta[] = [
   },
   {
     id: "other",
-    label: "Otros",
-    singular: "Otro material",
+    label: "Otros (foto)",
+    singular: "Otro material fotográfico",
     placeholderBrand: "ej. Artisans & Artist, Gordy's",
     placeholderName: "ej. Correa de cuero, Disparador cable",
     Icon: Wrench,
   },
+];
+
+export const GENERAL_PRODUCT_META: GearCategoryMeta = {
+  id: "general_product",
+  label: "Otros productos",
+  singular: "Otro producto",
+  placeholderBrand: "ej. Mack Books, Apple, IKEA, Braun...",
+  placeholderName: "ej. Fotolibro firmado, Monitor 4K, Lámpara estudio...",
+  Icon: Package,
+};
+
+export const GENERAL_PRODUCT_TYPES = [
+  "Libro / Fotolibro",
+  "Informática / Monitor",
+  "Arte / Print enmarcado",
+  "Mobiliario / Estudio",
+  "Moda / Accesorios",
+  "Electrónica / Audio",
+  "Otro",
+] as const;
+
+export const GEAR_CATEGORY_LIST: GearCategoryMeta[] = [
+  ...PHOTO_GEAR_CATEGORY_LIST,
+  GENERAL_PRODUCT_META,
 ];
 
 export function getGearCategoryMeta(category: GearCategory): GearCategoryMeta {
@@ -192,6 +217,22 @@ export function formatGearSpecsRows(
       });
     }
     if (specs.year) rows.push({ label: "Año", value: String(specs.year) });
+  } else if (category === "general_product") {
+    if (specs.productType)
+      rows.push({ label: "Tipo de producto", value: specs.productType });
+    if (specs.dimensions)
+      rows.push({ label: "Dimensiones", value: specs.dimensions });
+    if (specs.color)
+      rows.push({ label: "Color / Acabado", value: specs.color });
+    if (specs.material) rows.push({ label: "Material", value: specs.material });
+    if (specs.weightGrams)
+      rows.push({ label: "Peso", value: `${specs.weightGrams} g` });
+    if (specs.year) rows.push({ label: "Año", value: String(specs.year) });
+    if (specs.warranty)
+      rows.push({ label: "Garantía / Detalle", value: specs.warranty });
+    if (typeof specs.includesBox === "boolean" && specs.includesBox) {
+      rows.push({ label: "Embalaje", value: "Incluye embalaje original" });
+    }
   } else {
     if (specs.compatibility)
       rows.push({ label: "Compatibilidad", value: specs.compatibility });

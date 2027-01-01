@@ -81,12 +81,12 @@ export function MarketplaceIndexView({
             <span>Marketplace P2P · Protección Escrow</span>
           </p>
           <h1 className="mt-2 font-[family-name:var(--font-serif)] text-4xl text-stone-900 sm:text-5xl">
-            Equipo fotográfico entre particulares
+            Equipo fotográfico y productos entre particulares
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-stone-600">
-            Cámaras, lentes, rollos, filtros y mochilas publicados directamente
-            por fotógrafos de gitphoto. Inspecciona fotos reales tomadas con
-            cada pieza y paga con fondos protegidos en depósito Escrow.
+            Cámaras, lentes, rollos, filtros, mochilas y otros productos
+            seleccionados publicados directamente por usuarios de gitphoto, con
+            protección de fondos en depósito Escrow.
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export function MarketplaceIndexView({
             />
             <input
               type="search"
-              placeholder="Buscar cámara, lente, rollo, mochila, ciudad..."
+              placeholder="Buscar cámara, lente, rollo, libro, producto, ciudad..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full rounded-full border border-stone-200 bg-stone-50/70 py-2 pl-10 pr-4 text-sm text-stone-900 outline-none focus:border-stone-900 focus:bg-white"

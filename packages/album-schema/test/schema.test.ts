@@ -1384,3 +1384,81 @@ test("Git Pro sync contracts validate manifests, sha256 presign requests, tokens
   });
   assert.equal(commitRecord.status, "synced");
 });
+
+test("General product category validates specs and enforces 10 EUR marketplace minimum", () => {
+  const validProducts = parseGearList([
+    {
+      id: "prod-photobook-01",
+      category: "general_product",
+      brand: "Mack Books",
+      name: "Fotolibro Edición Limitada Costa Brava",
+      specs: {
+        productType: "Libro / Fotolibro",
+        dimensions: "30 x 24 x 2.5 cm",
+        color: "Tapa dura lino arena",
+        material: "Papel algodón 170g",
+        year: 2026,
+        weightGrams: 1150,
+        warranty: "Ejemplar numerado y firmado",
+        includesBox: true,
+      },
+      sale: {
+        forSale: true,
+        status: "available",
+        priceCents: 4500,
+        currency: "EUR",
+        shippingCents: 500,
+        condition: "mint",
+        acceptsEscrow: true,
+      },
+      createdAt: "2027-01-01T11:45:00+00:00",
+    },
+  ]);
+
+  assert.equal(validProducts.length, 1);
+  assert.equal(validProducts[0]?.category, "general_product");
+  assert.equal(validProducts[0]?.specs?.productType, "Libro / Fotolibro");
+
+  // Must still reject general products priced below MARKETPLACE_MIN_PRICE_CENTS (10 EUR)
+  assert.throws(() =>
+    parseGearList([
+      {
+        id: "prod-too-cheap",
+        category: "general_product",
+        name: "Postales sueltas",
+        sale: {
+          forSale: true,
+          status: "available",
+          priceCents: MARKETPLACE_MIN_PRICE_CENTS - 1,
+          currency: "EUR",
+        },
+      },
+    ]),
+  );
+
+  // MarketplaceListing also accepts general_product
+  const listing = parseMarketplaceListing({
+    id: "prod-photobook-01",
+    sellerId: "user-001",
+    sellerDisplayName: "Roger",
+    category: "general_product",
+    brand: "Mack Books",
+    name: "Fotolibro Edición Limitada Costa Brava",
+    specs: {
+      productType: "Libro / Fotolibro",
+      dimensions: "30 x 24 x 2.5 cm",
+    },
+    forSale: true,
+    status: "available",
+    priceCents: 4500,
+    currency: "EUR",
+    shippingCents: 500,
+    condition: "mint",
+    photos: [],
+    acceptsEscrow: true,
+    escrowFeePercent: 3.5,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+  assert.equal(listing.category, "general_product");
+});

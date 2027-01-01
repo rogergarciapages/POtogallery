@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   extractSubscriptionState,
@@ -97,6 +98,7 @@ export default async function ClientsHubPage() {
         userLabel={displayName}
         avatarUrl={avatarUrl}
         isPremium={isPremium}
+        isAdmin={isSiteAdmin(user)}
       />
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-8 sm:pt-14">

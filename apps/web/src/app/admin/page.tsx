@@ -10,6 +10,7 @@ import {
   AdminOperationsView,
   type AdminTripCdnTelemetry,
 } from "@/features/admin/AdminOperationsView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,6 +20,10 @@ export const metadata = {
   title: "Admin Operaciones — gitphoto",
   description:
     "Panel interno de margen bruto real, fondo de colaboradores escalonado (15 % a 20 % > 500 suscriptores de pago) y alertas de tráfico CDN por encima del 80 %.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 interface TripRowMinimal {
@@ -51,6 +56,10 @@ export default async function AdminPage() {
 
   if (!user) {
     redirect("/login?next=/admin");
+  }
+
+  if (!isSiteAdmin(user)) {
+    redirect("/dashboard");
   }
 
   const [{ data: profile }, { data: tripRows }, { data: memoryRows }] =
@@ -172,6 +181,7 @@ export default async function AdminPage() {
         userLabel={userLabel}
         avatarUrl={avatarUrl}
         isPremium={profile?.subscription_tier === "premium"}
+        isAdmin={true}
       />
       <AdminOperationsView
         initialPool={initialPool}

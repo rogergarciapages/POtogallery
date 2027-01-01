@@ -7,7 +7,6 @@ import {
   type ContributorPoolBreakdown,
   type TransparencyAggregate,
 } from "@potoalbum/album-schema";
-import Link from "next/link";
 import { PlansCatalogTable } from "@/features/monetization/PlansCatalogTable";
 
 interface TransparencyViewProps {
@@ -81,15 +80,6 @@ export function TransparencyView({
             .
           </p>
         </div>
-
-        {isAuthenticated && (
-          <Link
-            href="/admin"
-            className="inline-flex shrink-0 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-400"
-          >
-            Abrir panel interno /admin →
-          </Link>
-        )}
       </section>
 
       {/* Summary cards */}

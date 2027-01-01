@@ -2,6 +2,7 @@ import { isUserPremiumActive } from "@potoalbum/album-schema";
 import { notFound, redirect } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
 import { GalleryHubView } from "@/features/galleries/GalleryHubView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   extractSubscriptionState,
@@ -125,6 +126,7 @@ export default async function GalleryPage({
         userLabel={displayName}
         avatarUrl={avatarUrl}
         isPremium={isPremium}
+        isAdmin={isSiteAdmin(user)}
       />
       <GalleryHubView
         initialGallery={gallery}

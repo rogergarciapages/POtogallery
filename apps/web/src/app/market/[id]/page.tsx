@@ -5,6 +5,7 @@ import {
   MarketplaceProductView,
   type GearSamplePhoto,
 } from "@/features/market/MarketplaceProductView";
+import { isSiteAdmin } from "@/lib/auth/admin";
 import { resolveUserHeaderAvatar } from "@/lib/supabase/avatar";
 import {
   mapGearListingRow,
@@ -68,6 +69,7 @@ export default async function MarketplaceProductPage({
           isAuthenticated={Boolean(user)}
           userLabel={userLabel}
           avatarUrl={userAvatar}
+          isAdmin={isSiteAdmin(user)}
         />
         <main className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
           <Lock className="h-7 w-7 text-stone-400" aria-hidden="true" />
@@ -147,6 +149,7 @@ export default async function MarketplaceProductPage({
         isAuthenticated={Boolean(user)}
         userLabel={userLabel}
         avatarUrl={userAvatar}
+        isAdmin={isSiteAdmin(user)}
       />
       <MarketplaceProductView
         listing={listing}
