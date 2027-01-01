@@ -793,7 +793,9 @@ test("Premium Sin Anuncios pricing, AWS storage counterpart, and subscription or
 });
 
 test("Multi-region AWS S3 catalog, regional quota pricing, and bucket naming validate cleanly", () => {
-  assert.equal(AWS_REGION_CATALOG.length, 6);
+  assert.equal(AWS_REGION_CATALOG.length, 7);
+  assert.equal(getAwsBucketNameForRegion("eu-north-1"), "gitphoto-eu-north-1-vault");
+  assert.equal(getAwsRegionSpec("eu-north-1").shortLabel, "Estocolmo (EU)");
   assert.equal(getAwsBucketNameForRegion("eu-south-2"), "gitphoto-eu-south-2-vault");
   assert.equal(getAwsRegionSpec("eu-south-2").shortLabel, "España (EU)");
 

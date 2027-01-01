@@ -74,6 +74,7 @@ export function getR2BucketNameForJurisdiction(
 
 export const AwsRegionCodeSchema = z.enum([
   "eu-west-1",
+  "eu-north-1",
   "eu-south-2",
   "eu-central-1",
   "us-east-1",
@@ -111,6 +112,21 @@ export const AWS_REGION_CATALOG: readonly AwsRegionSpec[] = [
     ratesEur: {
       STANDARD_GB_MONTH: 0.022,
       STANDARD_IA_GB_MONTH: 0.0127,
+      GLACIER_IR_GB_MONTH: 0.0037,
+      EGRESS_PER_GB: 0.083,
+    },
+  },
+  {
+    code: "eu-north-1",
+    label: "Europa · Estocolmo (eu-north-1)",
+    shortLabel: "Estocolmo (EU)",
+    jurisdiction: "Suecia · GDPR · 100 % renovable",
+    complianceNote:
+      "Tarifa europea muy competitiva en Suecia con centros de datos 100 % renovables.",
+    priceTierLabel: "Eco EU",
+    ratesEur: {
+      STANDARD_GB_MONTH: 0.0212,
+      STANDARD_IA_GB_MONTH: 0.0115,
       GLACIER_IR_GB_MONTH: 0.0037,
       EGRESS_PER_GB: 0.083,
     },
