@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 };
 
 // Minimal synchronous FOUC-prevention script placed immediately after <meta name="color-scheme">
-const APPEARANCE_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=localStorage.getItem("gitphoto-mood");var ok={"luminous-blue-hour":1,"energy-orange":1,"pop-pink":1,"meadowland":1,"rose-clay":1,"grounded-olive":1,"cloud-dancer":1,"heritage-red":1};if(d&&ok[d]){document.documentElement.setAttribute("data-mood",d);}}catch(e){}`;
+const APPEARANCE_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=localStorage.getItem("gitphoto-mood");var ok={"energy-orange":1,"cloud-dancer":1,"monochrome-gallery":1,"forest-ivory-gold":1,"royal-navy-gold":1,"pink-teal-cream":1,"obsidian-electric-teal":1,"warm-sand-charcoal":1};if(d&&ok[d]){document.documentElement.setAttribute("data-mood",d);}else if(d){localStorage.removeItem("gitphoto-mood");}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

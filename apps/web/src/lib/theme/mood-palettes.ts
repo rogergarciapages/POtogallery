@@ -2,14 +2,14 @@ export type ColorSchemePreference = "system" | "light" | "dark";
 
 export type MoodPaletteId =
   | "editorial"
-  | "luminous-blue-hour"
   | "energy-orange"
-  | "pop-pink"
-  | "meadowland"
-  | "rose-clay"
-  | "grounded-olive"
   | "cloud-dancer"
-  | "heritage-red";
+  | "monochrome-gallery"
+  | "forest-ivory-gold"
+  | "royal-navy-gold"
+  | "pink-teal-cream"
+  | "obsidian-electric-teal"
+  | "warm-sand-charcoal";
 
 export type HighlightPriority = 1 | 2 | 3 | 4;
 
@@ -36,45 +36,10 @@ export const MOOD_PALETTES: readonly MoodPaletteDefinition[] = [
     selectableInRandom: false,
   },
   {
-    id: "luminous-blue-hour",
-    name: "Luminous Blue Hour",
-    tagline: "Hora azul y destello dorado",
-    swatches: ["#0B1F4D", "#1F5FD6", "#D9E6FF", "#F2B86B"],
-    selectableInRandom: true,
-  },
-  {
     id: "energy-orange",
     name: "Energy Orange",
     tagline: "Impulso cálido y luz solar",
     swatches: ["#2A1B14", "#FF6A13", "#FFB37A", "#FFF3E6"],
-    selectableInRandom: true,
-  },
-  {
-    id: "pop-pink",
-    name: "Pop Pink",
-    tagline: "Contraste vivo y creativo",
-    swatches: ["#3A0F2B", "#FF4F9A", "#FFB3D1", "#FFF0F5"],
-    selectableInRandom: true,
-  },
-  {
-    id: "meadowland",
-    name: "Meadowland",
-    tagline: "Botánica serena y aire libre",
-    swatches: ["#1E3B24", "#5E9C4C", "#A9CC7A", "#EFF5E4"],
-    selectableInRandom: true,
-  },
-  {
-    id: "rose-clay",
-    name: "Rose Clay",
-    tagline: "Terracota suave y tacto mineral",
-    swatches: ["#3B2A26", "#A8664F", "#D4A08A", "#F1E3D8"],
-    selectableInRandom: true,
-  },
-  {
-    id: "grounded-olive",
-    name: "Grounded Olive",
-    tagline: "Oliva pausado y papel crudo",
-    swatches: ["#3A382F", "#615E50", "#E0DDBD", "#F7F5EC"],
     selectableInRandom: true,
   },
   {
@@ -85,10 +50,45 @@ export const MOOD_PALETTES: readonly MoodPaletteDefinition[] = [
     selectableInRandom: true,
   },
   {
-    id: "heritage-red",
-    name: "Heritage Red",
-    tagline: "Rojo archivo y pergamino",
-    swatches: ["#1A1414", "#8E1B1F", "#D7262E", "#F6EBDD"],
+    id: "monochrome-gallery",
+    name: "Blanco y Negro Editorial",
+    tagline: "Minimalismo puro de galería sin distracciones",
+    swatches: ["#111111", "#333333", "#E5E5E5", "#FFFFFF"],
+    selectableInRandom: true,
+  },
+  {
+    id: "forest-ivory-gold",
+    name: "Bosque, Marfil y Ocre",
+    tagline: "Verde orgánico, marfil sereno y destello ocre",
+    swatches: ["#1B3B2B", "#E0A82E", "#D6DFD3", "#FAF7F0"],
+    selectableInRandom: true,
+  },
+  {
+    id: "royal-navy-gold",
+    name: "Azul Real y Dorado",
+    tagline: "Sobriedad institucional y acento dorado",
+    swatches: ["#1B2A4A", "#C9A84C", "#DCE4F2", "#F8FAFD"],
+    selectableInRandom: true,
+  },
+  {
+    id: "pink-teal-cream",
+    name: "Rosa, Teal y Crema",
+    tagline: "Creatividad cálida sobre lienzo crema",
+    swatches: ["#2B2630", "#FF78AC", "#A8D5E3", "#F2F0EA"],
+    selectableInRandom: true,
+  },
+  {
+    id: "obsidian-electric-teal",
+    name: "Noche y Turquesa Eléctrico",
+    tagline: "Contraste tecnológico de estudio moderno",
+    swatches: ["#1A1A2E", "#00D4AA", "#B8F2E6", "#F4FAF9"],
+    selectableInRandom: true,
+  },
+  {
+    id: "warm-sand-charcoal",
+    name: "Arena y Grafito",
+    tagline: "Beige cálido y gris carbón atemporal",
+    swatches: ["#2C2E39", "#8C7456", "#E6DFD3", "#F6F2EB"],
     selectableInRandom: true,
   },
 ] as const;
