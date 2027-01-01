@@ -142,9 +142,13 @@ export async function createStripePremiumSession(params: {
 export async function verifyStripeSessionPaid(
   sessionId: string,
 ): Promise<boolean> {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
   if (!secretKey) {
-    // Sandbox mode: accept local test session IDs
+    // NEVER auto-approve test session IDs in production when STRIPE_SECRET_KEY is missing
+    if (process.env.NODE_ENV === "production") {
+      return false;
+    }
+    // Local dev sandbox only
     return sessionId.startsWith("cs_test_");
   }
 

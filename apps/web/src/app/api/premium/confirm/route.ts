@@ -85,22 +85,26 @@ export async function POST(request: Request) {
 
   // Verify payment
   let paymentReference = existingOrder.paymentReference ?? null;
-  if (existingOrder.paymentMethod === "stripe") {
-    const sessionId =
-      body.stripeSessionId || existingOrder.paymentReference || "";
-    const isPaid = await verifyStripeSessionPaid(sessionId);
-    if (!isPaid) {
-      return NextResponse.json(
-        { error: "El pago en Stripe todavía no se ha confirmado." },
-        { status: 402 },
-      );
-    }
-    paymentReference = sessionId;
-  } else {
-    paymentReference =
-      body.txHash?.trim() ||
-      `${existingOrder.paymentMethod}-verified-${existingOrder.orderCode.toLowerCase()}`;
+  if (existingOrder.paymentMethod !== "stripe") {
+    return NextResponse.json(
+      {
+        error:
+          "Los pagos con criptomonedas están desactivados temporalmente (Coming soon) hasta activar verificación on-chain.",
+      },
+      { status: 400 },
+    );
   }
+
+  const sessionId =
+    body.stripeSessionId || existingOrder.paymentReference || "";
+  const isPaid = await verifyStripeSessionPaid(sessionId);
+  if (!isPaid) {
+    return NextResponse.json(
+      { error: "El pago en Stripe todavía no se ha confirmado." },
+      { status: 402 },
+    );
+  }
+  paymentReference = sessionId;
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
@@ -231,6 +235,7 @@ export async function POST(request: Request) {
         storage_limit_bytes: nextLimitBytes,
         retention_days: nextRetentionDays,
         expires_at: nextExpiresIso,
+        archived_at: null,
         aws_storage_class: awsResult.storageClass,
         aws_lifecycle_rule_id: awsResult.lifecycleRuleId,
         updated_at: nowIso,

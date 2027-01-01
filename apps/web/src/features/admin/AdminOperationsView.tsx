@@ -38,6 +38,7 @@ export interface AdminTripCdnTelemetry {
   cdnUsagePercent: number;
   isAlert: boolean;
   visibility: string;
+  telemetrySource?: "real_cloudflare" | "real_cloudfront" | "estimated";
 }
 
 interface AdminOperationsViewProps {
@@ -376,7 +377,12 @@ export function AdminOperationsView({
                           {trip.tripTitle}
                         </p>
                         <p className="text-[11px] text-stone-500">
-                          {trip.ownerLabel} · {trip.visibility}
+                          {trip.ownerLabel} · {trip.visibility} ·{" "}
+                          {trip.telemetrySource === "real_cloudflare"
+                            ? "Real · Cloudflare"
+                            : trip.telemetrySource === "real_cloudfront"
+                              ? "Real · CloudFront"
+                              : "Estimado (conectar /api/cdn/ingest)"}
                         </p>
                       </td>
                       <td className="px-4 py-3.5 font-medium text-stone-800">

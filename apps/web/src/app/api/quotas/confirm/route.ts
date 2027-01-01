@@ -68,22 +68,26 @@ export async function POST(request: Request) {
 
   // Verify payment according to method
   let paymentReference = existingOrder.paymentReference ?? null;
-  if (existingOrder.paymentMethod === "stripe") {
-    const sessionId =
-      body.stripeSessionId || existingOrder.paymentReference || "";
-    const isPaid = await verifyStripeSessionPaid(sessionId);
-    if (!isPaid) {
-      return NextResponse.json(
-        { error: "El pago en Stripe todavía no se ha confirmado." },
-        { status: 402 },
-      );
-    }
-    paymentReference = sessionId;
-  } else {
-    paymentReference =
-      body.txHash?.trim() ||
-      `${existingOrder.paymentMethod}-verified-${existingOrder.orderCode.toLowerCase()}`;
+  if (existingOrder.paymentMethod !== "stripe") {
+    return NextResponse.json(
+      {
+        error:
+          "Los pagos con criptomonedas están desactivados temporalmente (Coming soon) hasta activar verificación on-chain.",
+      },
+      { status: 400 },
+    );
   }
+
+  const sessionId =
+    body.stripeSessionId || existingOrder.paymentReference || "";
+  const isPaid = await verifyStripeSessionPaid(sessionId);
+  if (!isPaid) {
+    return NextResponse.json(
+      { error: "El pago en Stripe todavía no se ha confirmado." },
+      { status: 402 },
+    );
+  }
+  paymentReference = sessionId;
 
   // Fetch current trip to honor its immutable AWS region and creation date
   const { data: currentTripRow } = await supabase
@@ -141,13 +145,14 @@ export async function POST(request: Request) {
 
   const nowIso = new Date().toISOString();
 
-  // 4. Update trip limits + AWS class/lifecycle rule
+  // 4. Update trip limits + AWS class/lifecycle rule (and unarchive if previously soft-archived)
   const { data: updatedTripRow, error: tripUpdateError } = await supabase
     .from("trips")
     .update({
       storage_limit_bytes: existingOrder.newLimitBytes,
       retention_days: existingOrder.newRetentionDays,
       expires_at: finalExpiresIso,
+      archived_at: null,
       aws_storage_class: awsResult.storageClass,
       aws_lifecycle_rule_id: awsResult.lifecycleRuleId,
       updated_at: nowIso,

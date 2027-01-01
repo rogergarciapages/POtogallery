@@ -36,6 +36,16 @@ export async function POST(request: Request) {
     );
   }
 
+  if (body.paymentMethod !== "stripe") {
+    return NextResponse.json(
+      {
+        error:
+          "Los pagos con Bitcoin y Ethereum estarán disponibles próximamente. Usa Stripe para ampliar cuota.",
+      },
+      { status: 400 },
+    );
+  }
+
   const { data: tripRow } = await supabase
     .from("trips")
     .select(

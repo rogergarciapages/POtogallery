@@ -35,6 +35,16 @@ export async function POST(request: Request) {
     );
   }
 
+  if (body.paymentMethod !== "stripe") {
+    return NextResponse.json(
+      {
+        error:
+          "Los pagos con Bitcoin y Ethereum estarán disponibles próximamente. Usa Stripe para activar tu plan.",
+      },
+      { status: 400 },
+    );
+  }
+
   const quote = calculatePremiumPlanQuote(body.billingCycle);
   const orderCode = `PM-${new Date().getUTCFullYear()}-${crypto.randomInt(10000, 99999)}`;
   const origin = new URL(request.url).origin;

@@ -1,7 +1,10 @@
 import {
   DEFAULT_GALLERY_LIMIT_BYTES,
+  DEFAULT_GALLERY_RETENTION_DAYS,
+  PLAN_CATALOG,
   parseGitPresignRequest,
   type GitPresignRequest,
+  type PlanId,
 } from "@potoalbum/album-schema";
 import { NextResponse } from "next/server";
 import { authenticateGitRequest } from "@/lib/git/sync-auth";
@@ -34,13 +37,58 @@ export async function POST(request: Request) {
 
   const { supabase, userId } = auth;
 
-  // Look up existing trip by slug to deduplicate already-synced SHA-256 hashes
-  const { data: existingTrip } = await supabase
-    .from("trips")
-    .select("id, storage_limit_bytes")
-    .eq("owner_id", userId)
-    .eq("slug", body.tripSlug)
-    .maybeSingle();
+  // Look up existing trip, profile plan cap, and account usage in parallel
+  const [tripRes, profileRes, allUserMemRes] = await Promise.all([
+    supabase
+      .from("trips")
+      .select("id, storage_limit_bytes, retention_days, expires_at, created_at, archived_at")
+      .eq("owner_id", userId)
+      .eq("slug", body.tripSlug)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("plan_id, account_storage_cap_bytes")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("trip_memories")
+      .select("bytes")
+      .eq("owner_id", userId),
+  ]);
+
+  const existingTrip = tripRes.data;
+  if (existingTrip) {
+    if (existingTrip.archived_at) {
+      return NextResponse.json(
+        {
+          code: "TRIP_ARCHIVED",
+          error:
+            "Este viaje está archivado por caducidad. Amplía su retención desde /dashboard.",
+        },
+        { status: 403 },
+      );
+    }
+
+    const expiresMs = existingTrip.expires_at
+      ? new Date(existingTrip.expires_at as string).getTime()
+      : new Date(existingTrip.created_at as string).getTime() +
+        Number(existingTrip.retention_days ?? DEFAULT_GALLERY_RETENTION_DAYS) *
+          24 *
+          60 *
+          60 *
+          1000;
+
+    if (Date.now() > expiresMs) {
+      return NextResponse.json(
+        {
+          code: "TRIP_EXPIRED",
+          error:
+            "La retención de este viaje ha expirado. Amplíala desde /dashboard antes de hacer push.",
+        },
+        { status: 403 },
+      );
+    }
+  }
 
   const existingHashes = new Map<
     string,
@@ -68,9 +116,66 @@ export async function POST(request: Request) {
     }
   }
 
+  const rawPlanId = profileRes.data?.plan_id;
+  const planId: PlanId =
+    rawPlanId === "archive" ||
+    rawPlanId === "photographer_git" ||
+    rawPlanId === "studio"
+      ? rawPlanId
+      : "free";
+  const planCapBytes = PLAN_CATALOG[planId].storageLimitGb * 1024 * 1024 * 1024;
+  const accountCapBytes = Math.max(
+    planCapBytes,
+    Number(profileRes.data?.account_storage_cap_bytes ?? 0),
+  );
+  const accountUsedBytes = (allUserMemRes.data ?? []).reduce(
+    (sum, row) => sum + Number(row.bytes ?? 0),
+    0,
+  );
+
   const limitBytes = Number(
     existingTrip?.storage_limit_bytes ?? DEFAULT_GALLERY_LIMIT_BYTES,
   );
+
+  // Pre-calculate pending (non-deduplicated) bytes and enforce hard server-side quotas BEFORE signing URLs
+  let pendingBytes = 0;
+  for (const file of body.files) {
+    const hashLower = file.sha256.toLowerCase();
+    if (!existingHashes.has(hashLower)) {
+      pendingBytes += file.bytes;
+    }
+  }
+
+  if (currentUsedBytes + pendingBytes > limitBytes) {
+    const usedMb = (currentUsedBytes / (1024 * 1024)).toFixed(2);
+    const limitMb = (limitBytes / (1024 * 1024)).toFixed(1);
+    const pendingMb = (pendingBytes / (1024 * 1024)).toFixed(2);
+    return NextResponse.json(
+      {
+        code: "TRIP_QUOTA_EXCEEDED",
+        error: `Cuota del viaje superada (${usedMb} MB usados + ${pendingMb} MB nuevos > ${limitMb} MB). Amplía cuota desde /dashboard antes de subir.`,
+        currentUsedBytes,
+        pendingBytes,
+        limitBytes,
+      },
+      { status: 413 },
+    );
+  }
+
+  if (accountUsedBytes + pendingBytes > accountCapBytes) {
+    const usedGb = (accountUsedBytes / (1024 * 1024 * 1024)).toFixed(2);
+    const capGb = (accountCapBytes / (1024 * 1024 * 1024)).toFixed(1);
+    return NextResponse.json(
+      {
+        code: "ACCOUNT_QUOTA_EXCEEDED",
+        error: `Límite global de cuenta superado (${usedGb} GB / ${capGb} GB). Mejora tu plan para continuar.`,
+        accountUsedBytes,
+        pendingBytes,
+        accountCapBytes,
+      },
+      { status: 413 },
+    );
+  }
 
   const uploads: Array<{
     filename: string;
@@ -81,8 +186,6 @@ export async function POST(request: Request) {
     token: string | null;
     publicUrl: string;
   }> = [];
-
-  let pendingBytes = 0;
 
   for (const file of body.files) {
     const hashLower = file.sha256.toLowerCase();
@@ -100,7 +203,6 @@ export async function POST(request: Request) {
       continue;
     }
 
-    pendingBytes += file.bytes;
     const safeName = file.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const objectKey = `${userId}/git/${body.tripSlug}/${hashLower.slice(0, 12)}-${safeName}`;
 
@@ -123,6 +225,14 @@ export async function POST(request: Request) {
       .from("trip-memories")
       .getPublicUrl(objectKey);
 
+    const cdnBase = process.env.NEXT_PUBLIC_MEDIA_CDN_URL?.trim().replace(
+      /\/+$/,
+      "",
+    );
+    const publicUrl = cdnBase
+      ? `${cdnBase}/${objectKey}`
+      : publicUrlData.publicUrl;
+
     uploads.push({
       filename: file.filename,
       sha256: hashLower,
@@ -130,14 +240,9 @@ export async function POST(request: Request) {
       objectKey,
       signedUrl: signed.signedUrl,
       token: signed.token,
-      publicUrl: publicUrlData.publicUrl,
+      publicUrl,
     });
   }
-
-  const quotaWarning =
-    currentUsedBytes + pendingBytes > limitBytes
-      ? `Los archivos nuevos (${pendingBytes} B) superan el límite actual del viaje (${limitBytes} B). Amplía cuota desde /dashboard si necesitas más espacio.`
-      : null;
 
   return NextResponse.json({
     tripSlug: body.tripSlug,
@@ -146,7 +251,7 @@ export async function POST(request: Request) {
     uploadRequiredCount: uploads.filter((u) => u.status === "upload_required")
       .length,
     pendingBytes,
-    quotaWarning,
+    quotaWarning: null,
     uploads,
   });
 }

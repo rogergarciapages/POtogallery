@@ -507,29 +507,57 @@ export function TripGalleryView({
           return;
         }
 
-        let runningBytes = memories.reduce((sum, m) => sum + m.bytes, 0);
         const supabase = createClient();
         const uploadedAssets: MediaAsset[] = [];
 
-        for (const file of mediaFiles) {
-          if (runningBytes + file.size > storageLimitBytes) {
-            const usedMb = (runningBytes / (1024 * 1024)).toFixed(2);
-            const limitMb = (storageLimitBytes / (1024 * 1024)).toFixed(1);
-            setFeedbackError(
-              `Límite de almacenamiento alcanzado (${usedMb} MB / ${limitMb} MB) al intentar subir "${file.name}". Amplía el tamaño de este viaje en Dashboard → Límites para escalar AWS.`,
-            );
-            continue;
-          }
+        // Enforce quotas & expiration strictly on the server before uploading any bytes
+        const presignResponse = await fetch("/api/media/presign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tripId: trip.id,
+            files: mediaFiles.map((file) => ({
+              filename: file.name,
+              mimeType: file.type || "image/jpeg",
+              bytes: file.size,
+            })),
+          }),
+        });
+
+        const presignPayload = (await presignResponse.json().catch(() => null)) as
+          | {
+              error?: string;
+              uploads?: Array<{
+                filename: string;
+                objectKey: string;
+                token: string;
+                publicUrl: string;
+                storageRegion: string;
+                storageBucket: string;
+              }>;
+            }
+          | null;
+
+        if (!presignResponse.ok || !presignPayload?.uploads) {
+          setFeedbackError(
+            presignPayload?.error ??
+              "No se pudo autorizar la subida en el servidor. Comprueba tu cuota en Dashboard → Límites.",
+          );
+          return;
+        }
+
+        for (let idx = 0; idx < mediaFiles.length; idx += 1) {
+          const file = mediaFiles[idx]!;
+          const slot = presignPayload.uploads[idx];
+          if (!slot) continue;
+
           const { width, height } = await readMediaDimensions(file);
-          const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const objectKey = `${trip.ownerId}/${trip.id}/${crypto.randomUUID()}-${safeFileName}`;
 
           const { error: storageError } = await supabase.storage
-            .from("trip-memories")
-            .upload(objectKey, file, {
-              cacheControl: "3600",
+            .from(slot.storageBucket)
+            .uploadToSignedUrl(slot.objectKey, slot.token, file, {
+              cacheControl: "31536000",
               contentType: file.type || "image/jpeg",
-              upsert: false,
             });
 
           if (storageError) {
@@ -539,10 +567,6 @@ export function TripGalleryView({
             continue;
           }
 
-          const { data: publicUrlData } = supabase.storage
-            .from("trip-memories")
-            .getPublicUrl(objectKey);
-
           const nowIso = new Date().toISOString();
           const cleanTitle = file.name
             .replace(/\.[^.]+$/, "")
@@ -550,12 +574,12 @@ export function TripGalleryView({
 
           const storageLocation = parseStorageLocation({
             provider: "aws",
-            bucket: "trip-memories",
-            region: "eu-west-1",
-            objectKey,
+            bucket: slot.storageBucket,
+            region: slot.storageRegion || trip.awsRegion || "eu-west-1",
+            objectKey: slot.objectKey,
             storageClass: "standard",
             bytes: file.size,
-            traceId: `supa-${trip.id.slice(0, 8)}`,
+            traceId: `srv-${trip.id.slice(0, 8)}`,
             recordedAt: nowIso,
           });
 
@@ -574,7 +598,7 @@ export function TripGalleryView({
               captured_at: new Date(
                 file.lastModified || Date.now(),
               ).toISOString(),
-              preview_url: publicUrlData.publicUrl,
+              preview_url: slot.publicUrl,
               visibility: trip.visibility ?? "private",
               storage_location: storageLocation,
               exif: { gpsRedacted: true },
@@ -591,7 +615,6 @@ export function TripGalleryView({
           const asset = parseMediaAsset(
             mapMemoryRow(insertedRow as TripMemoryRow),
           );
-          runningBytes += file.size;
           uploadedAssets.push(asset);
         }
 
@@ -620,8 +643,8 @@ export function TripGalleryView({
     },
     [
       canEdit,
-      memories,
       router,
+      trip.awsRegion,
       trip.coverUrl,
       trip.createdAt,
       trip.expiresAt,
