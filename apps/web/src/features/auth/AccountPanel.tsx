@@ -24,10 +24,12 @@ import {
   ExternalLink,
   GitBranch,
   Globe2,
+  HardDrive,
   ImagePlus,
   Loader2,
   LogOut,
   MapPin,
+  Palette,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -35,6 +37,7 @@ import {
   Unlink,
   User,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -59,7 +62,14 @@ import {
 } from "@/lib/supabase/avatar";
 import { createClient } from "@/lib/supabase/client";
 
-export type AccountTab = "profile" | "gear" | "orders" | "addresses" | "git";
+export type AccountTab =
+  | "profile"
+  | "appearance"
+  | "storage"
+  | "gear"
+  | "orders"
+  | "addresses"
+  | "git";
 
 interface AccountPanelProps {
   email: string;
@@ -116,6 +126,19 @@ export function AccountPanel({
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
   const [displayName, setDisplayName] = useState(initialProfile.displayName);
   const [username, setUsername] = useState(initialProfile.username ?? "");
+
+  const handleSelectTab = (nextTab: AccountTab) => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "profile") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", nextTab);
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash === "#orders") {
@@ -543,8 +566,8 @@ export function AccountPanel({
         Tu perfil, equipo y tienda P2P
       </h1>
       <p className="mt-2 text-sm text-stone-600">
-        Gestiona tu foto, tu equipo fotográfico, las piezas disponibles para la
-        venta con protección Escrow y tus direcciones de envío.
+        Gestiona tu perfil, apariencia de la interfaz, motor de almacenamiento,
+        equipo fotográfico, tienda P2P y flujo Git Pro.
       </p>
 
       {/* Clean Account Navigation Tabs */}
@@ -555,6 +578,13 @@ export function AccountPanel({
         {(
           [
             { id: "profile", label: "Perfil", Icon: User, badge: 0 },
+            { id: "appearance", label: "Apariencia", Icon: Palette, badge: 0 },
+            {
+              id: "storage",
+              label: "Almacenamiento",
+              Icon: HardDrive,
+              badge: 0,
+            },
             {
               id: "gear",
               label: "Mi equipo y tienda",
@@ -586,7 +616,7 @@ export function AccountPanel({
             <button
               key={id}
               type="button"
-              onClick={() => setActiveTab(id)}
+              onClick={() => handleSelectTab(id)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium transition-colors sm:rounded-full ${
                 active
                   ? "hl-p2 shadow-2xs"
@@ -923,7 +953,7 @@ export function AccountPanel({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setActiveTab("git")}
+                onClick={() => handleSelectTab("git")}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--canvas)] px-3.5 py-2 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400"
               >
                 <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1026,134 +1056,182 @@ export function AccountPanel({
           </p>
         )}
       </section>
+        </>
+      )}
 
-      {/* SECTION 2B: Global Interface Appearance (System / Light / Dark) */}
-      <section
-        aria-labelledby="appearance-heading"
-        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
-      >
-          <h2
-            id="appearance-heading"
-            className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
-          >
-            Apariencia, Mood y destacados
-          </h2>
-          <p className="mt-1 text-xs text-stone-500">
-            Combina modo claro, oscuro o sistema con tu paleta de mood favorita
-            o déjalo al azar. Las paletas personalizadas de tus galerías y
-            viajes se respetan siempre intactas.
-          </p>
-        <div className="mt-4">
-          <ThemePreferenceControl />
-        </div>
-      </section>
-
-      {/* SECTION 2C: Default Storage Engine (AWS S3 vs Cloudflare R2) */}
-      <section
-        aria-labelledby="aws-region-heading"
-        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="max-w-2xl">
-            <h2
-              id="aws-region-heading"
-              className="inline-flex items-center gap-2 font-[family-name:var(--font-serif)] text-2xl text-stone-900"
-            >
-              <Globe2 className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-              <span>Motor de almacenamiento por defecto</span>
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-stone-500">
-              Escoge entre <strong>AWS S3 real</strong> (ideal para galerías
-              privadas o residencia exacta por país con hasta 50 GB/mes de
-              tráfico) o <strong>Cloudflare R2</strong> (tráfico CDN sin costes
-              de egress para tiendas y galerías con gran público). Cualquier
-              viaje en AWS S3 puede migrarse a Cloudflare R2 en 1 clic desde tu
-              Dashboard.
-            </p>
-          </div>
-          {savingAwsRegion && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              <span>Guardando...</span>
-            </span>
-          )}
-        </div>
-
-        <div className="mt-4">
-          <StorageBackendSelector
-            backend={preferredStorageBackend}
-            awsRegion={preferredAwsRegion}
-            r2Jurisdiction={preferredR2Jurisdiction}
-            onBackendChange={(next) => void handleStorageBackendChange(next)}
-            onAwsRegionChange={(next) => void handleAwsRegionChange(next)}
-            onR2JurisdictionChange={(next) =>
-              void handleR2JurisdictionChange(next)
-            }
-            capabilities={storageCapabilities}
-            disabled={savingAwsRegion}
-          />
-        </div>
-
-        {awsRegionFeedback && (
-          <p
-            role="status"
-            className="hl-p3 mt-3 rounded-xl px-3.5 py-2 text-xs font-medium"
-          >
-            {awsRegionFeedback}
-          </p>
-        )}
-      </section>
-
-      {/* SECTION 2D: Premium Sin Anuncios Subscription */}
-      <section
-        aria-labelledby="premium-account-heading"
-        className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-xl">
-            <div className="flex items-center gap-2">
+      {/* TAB 2: Look & Feel — Global Interface Appearance, Mood & Highlight Priorities */}
+      {activeTab === "appearance" && (
+        <section
+          aria-labelledby="appearance-heading"
+          className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                Look &amp; Feel de la aplicación
+              </p>
               <h2
-                id="premium-account-heading"
-                className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+                id="appearance-heading"
+                className="mt-1 inline-flex items-center gap-2 font-[family-name:var(--font-serif)] text-2xl text-stone-900"
               >
-                Plan Premium · Sin anuncios
+                <Palette
+                  className="h-5 w-5 text-[var(--accent)]"
+                  aria-hidden="true"
+                />
+                <span>Apariencia, Mood y destacados</span>
               </h2>
-              {isPremium ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-                  <Crown className="h-3 w-3" aria-hidden="true" />
-                  <span>Activo</span>
-                </span>
-              ) : (
-                <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
-                  Plan Free
+              <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                Combina modo claro, oscuro o sistema con tu paleta de mood
+                favorita o déjalo al azar. Estas preferencias solo afectan a tu
+                interfaz y mantienen siempre intactas las paletas propias de tus
+                galerías y viajes.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <ThemePreferenceControl />
+          </div>
+        </section>
+      )}
+
+      {/* TAB 3: Cloud Storage Engine (AWS S3 vs Cloudflare R2) & Plan Quotas */}
+      {activeTab === "storage" && (
+        <>
+          <section
+            aria-labelledby="aws-region-heading"
+            className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-2xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">
+                  Infraestructura y residencia de datos
+                </p>
+                <h2
+                  id="aws-region-heading"
+                  className="mt-1 inline-flex items-center gap-2 font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+                >
+                  <Globe2
+                    className="h-5 w-5 text-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>Motor de almacenamiento por defecto</span>
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-stone-500">
+                  Escoge entre <strong>AWS S3 real</strong> (ideal para galerías
+                  privadas o residencia exacta por país con hasta 50 GB/mes de
+                  tráfico) o <strong>Cloudflare R2</strong> (tráfico CDN sin
+                  costes de egress para tiendas y galerías con gran público).
+                  Cualquier viaje en AWS S3 puede migrarse a Cloudflare R2 en 1
+                  clic desde tu Dashboard.
+                </p>
+              </div>
+              {savingAwsRegion && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-stone-500">
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>Guardando...</span>
                 </span>
               )}
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              {isPremium
-                ? "Google AdSense está desactivado en tu cuenta. Disfrutas de 5 GB por viaje, 50 GB globales en AWS S3 eu-west-1, 365 días de retención y 50 GB de ancho de banda."
-                : "Elimina la zona de anuncios Google AdSense del dashboard y multiplica tus límites de 5 MB / 10 días a 5 GB por viaje, 50 GB globales en AWS S3 y 365 días de retención desde €4,08/mes (anual)."}
-            </p>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setPremiumModalOpen(true)}
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
-              isPremium
-                ? "border border-[var(--hairline)] bg-stone-50 text-stone-800 hover:bg-stone-100"
-                : "hl-p1"
-            }`}
+            <div className="mt-5">
+              <StorageBackendSelector
+                backend={preferredStorageBackend}
+                awsRegion={preferredAwsRegion}
+                r2Jurisdiction={preferredR2Jurisdiction}
+                onBackendChange={(next) =>
+                  void handleStorageBackendChange(next)
+                }
+                onAwsRegionChange={(next) => void handleAwsRegionChange(next)}
+                onR2JurisdictionChange={(next) =>
+                  void handleR2JurisdictionChange(next)
+                }
+                capabilities={storageCapabilities}
+                disabled={savingAwsRegion}
+              />
+            </div>
+
+            {awsRegionFeedback && (
+              <p
+                role="status"
+                className="hl-p3 mt-4 rounded-xl px-3.5 py-2 text-xs font-medium"
+              >
+                {awsRegionFeedback}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-4 text-xs">
+              <Link
+                href="/dashboard#limites"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--canvas)] px-4 py-2 font-medium text-stone-800 transition-colors hover:border-stone-400"
+              >
+                <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Gestionar límites y migraciones por viaje</span>
+              </Link>
+              <Link
+                href="/docs/almacenamiento"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--canvas)] px-4 py-2 font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-950"
+              >
+                <span>Ver especificaciones de almacenamiento</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="premium-account-heading"
+            className="mt-6 rounded-3xl border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {isPremium
-                ? "Gestionar o desactivar Premium"
-                : "Activar Premium Sin Anuncios"}
-            </span>
-          </button>
-        </div>
-      </section>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-xl">
+                <div className="flex items-center gap-2">
+                  <h2
+                    id="premium-account-heading"
+                    className="font-[family-name:var(--font-serif)] text-2xl text-stone-900"
+                  >
+                    Plan y cuotas de almacenamiento
+                  </h2>
+                  {isPremium ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      <Crown className="h-3 w-3" aria-hidden="true" />
+                      <span>Activo</span>
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                      Plan Free
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  {isPremium
+                    ? "Tu plan de almacenamiento ampliado está activo con cuotas extendidas de espacio, retención y ancho de banda sin interrupciones."
+                    : "Amplía tus cuotas de almacenamiento, retención y tráfico CDN para proyectos y galerías con mayor volumen."}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPremiumModalOpen(true)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold transition-colors ${
+                  isPremium
+                    ? "border border-[var(--hairline)] bg-stone-50 text-stone-800 hover:bg-stone-100"
+                    : "hl-p1"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {isPremium
+                    ? "Gestionar plan y cuotas"
+                    : "Ampliar plan de almacenamiento"}
+                </span>
+              </button>
+            </div>
+          </section>
+        </>
+      )}
 
       <PremiumUpgradeModal
         open={premiumModalOpen}
@@ -1165,8 +1243,6 @@ export function AccountPanel({
           router.refresh();
         }}
       />
-        </>
-      )}
 
       {/* TAB 2: Category-Aware Photographic Gear Kit & P2P Marketplace */}
       {activeTab === "gear" && (

@@ -381,7 +381,7 @@ jobs:
         id: "regiones-aws",
         heading: "Regiones AWS S3 disponibles (6 zonas)",
         paragraphs: [
-          "Puedes definir tu región AWS por defecto en /account (para todos los viajes nuevos) o elegir una zona específica por viaje desde el gestor de límites del dashboard. Las tarifas reflejan el coste real de cada región:",
+          "Puedes definir tu región AWS por defecto en /account?tab=storage (para todos los viajes nuevos) o elegir una zona específica por viaje desde el gestor de límites del dashboard. Las tarifas reflejan el coste real de cada región:",
         ],
         dynamicWidget: "aws_regions_table",
       },

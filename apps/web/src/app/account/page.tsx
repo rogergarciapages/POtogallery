@@ -42,6 +42,8 @@ export default async function AccountPage({
 }) {
   const params = await searchParams;
   const initialTab =
+    params.tab === "appearance" ||
+    params.tab === "storage" ||
     params.tab === "gear" ||
     params.tab === "orders" ||
     params.tab === "addresses" ||
