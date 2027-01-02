@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ProtectedMediaLayer } from "@/features/galleries/ProtectedMediaLayer";
+import { GradedPhotoView } from "@/features/trips/GradedPhotoView";
 
 interface SlideshowPlayerProps {
   open: boolean;
@@ -203,11 +204,11 @@ export function SlideshowPlayer({
               enforce={enforceProtection}
               className="flex max-h-full max-w-full items-center justify-center"
             >
-              <img
+              <GradedPhotoView
                 key={current.id}
-                src={current.previewUrl}
-                alt={current.alt}
-                className="poto-reveal max-h-[68dvh] w-auto max-w-full rounded-xl object-contain"
+                asset={current}
+                className="rounded-xl"
+                imgClassName="poto-reveal max-h-[68dvh] w-auto max-w-full rounded-xl object-contain"
               />
             </ProtectedMediaLayer>
           </div>

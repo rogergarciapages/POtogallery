@@ -29,6 +29,7 @@ import {
   parseNoteContent,
   parseStorageLocation,
   parseTripLayoutConfig,
+  resolvePhotoPreset,
   type ExifMetadata,
   type Gallery,
   type GalleryVisibility,
@@ -37,6 +38,8 @@ import {
   type MediaAsset,
   type MediaPresentation,
   type NoteContent,
+  type PhotoAdjustments,
+  type PhotoPresetId,
   type Trip,
   type TripLayoutConfig,
 } from "@potoalbum/album-schema";
@@ -53,6 +56,7 @@ import {
   Play,
   Search,
   Share2,
+  SlidersHorizontal,
   Tag,
   Type,
   X,
@@ -84,9 +88,13 @@ import {
   resolveEffectiveTripLayout,
   resolveGalleryAppearance,
 } from "@/features/trips/gallery-theme";
+import { GradedPhotoView } from "@/features/trips/GradedPhotoView";
 import { LayoutEditorPanel } from "@/features/trips/LayoutEditorPanel";
 import { MediaFrame } from "@/features/trips/MediaFrame";
-import { MediaStyleEditor } from "@/features/trips/MediaStyleEditor";
+import {
+  MediaStyleEditor,
+  type MediaEditorTab,
+} from "@/features/trips/MediaStyleEditor";
 import { NoteCard } from "@/features/trips/NoteCard";
 import { NoteComposer } from "@/features/trips/NoteComposer";
 import { reorderItems } from "@/features/trips/reorder";
@@ -258,6 +266,12 @@ export function TripGalleryView({
   const [advancedModalTab, setAdvancedModalTab] =
     useState<AdvancedSettingsTab | null>(null);
   const [stylingAssetId, setStylingAssetId] = useState<string | null>(null);
+  const [stylingInitialTab, setStylingInitialTab] =
+    useState<MediaEditorTab>("presets");
+  const [copiedAdjustments, setCopiedAdjustments] =
+    useState<PhotoAdjustments | null>(null);
+  const [applyingAdjustmentsBatch, setApplyingAdjustmentsBatch] =
+    useState(false);
   const [technicalAssetId, setTechnicalAssetId] = useState<string | null>(null);
   const [noteModalOpen, setNoteModalOpen] = useState(false);
   const [editingNoteAssetId, setEditingNoteAssetId] = useState<string | null>(
@@ -884,6 +898,71 @@ export function TripGalleryView({
     } finally {
       setSavingStyle(false);
     }
+  };
+
+  const handleApplyAdjustmentsToAssets = async (
+    target: "all" | Set<string>,
+    sourceAdjustments: PhotoAdjustments,
+  ) => {
+    if (!canEdit) return;
+    const targets = memories.filter(
+      (item) =>
+        item.mimeType.startsWith("image/") &&
+        (target === "all" || target.has(item.id)),
+    );
+    if (targets.length === 0) return;
+
+    const updatesById = new Map<string, MediaPresentation>();
+    for (const item of targets) {
+      const currentPres = item.presentation ?? DEFAULT_MEDIA_PRESENTATION;
+      const currentAdj = currentPres.adjustments;
+      const merged = parseMediaPresentation({
+        ...currentPres,
+        adjustments: {
+          ...sourceAdjustments,
+          // Always preserve each photo's own geometry/crop
+          rotation: currentAdj?.rotation ?? 0,
+          flipH: currentAdj?.flipH ?? false,
+          flipV: currentAdj?.flipV ?? false,
+          aspectCrop: currentAdj?.aspectCrop ?? "free",
+        },
+      });
+      updatesById.set(item.id, merged);
+    }
+
+    setMemories((prev) =>
+      prev.map((item) => {
+        const nextPres = updatesById.get(item.id);
+        return nextPres ? { ...item, presentation: nextPres } : item;
+      }),
+    );
+
+    setApplyingAdjustmentsBatch(true);
+    setFeedbackError(null);
+
+    try {
+      const supabase = createClient();
+      const results = await Promise.all(
+        Array.from(updatesById.entries()).map(([id, presentation]) =>
+          supabase
+            .from("trip_memories")
+            .update({ presentation })
+            .eq("id", id),
+        ),
+      );
+      const firstError = results.find((res) => res.error)?.error;
+      if (firstError) {
+        setFeedbackError(firstError.message);
+      }
+    } finally {
+      setApplyingAdjustmentsBatch(false);
+    }
+  };
+
+  const handleApplyPresetToSelected = async (presetId: PhotoPresetId) => {
+    if (selectedIds.size === 0) return;
+    const presetAdjustments = resolvePhotoPreset(presetId);
+    await handleApplyAdjustmentsToAssets(selectedIds, presetAdjustments);
   };
 
   const handleMediaExifChange = async (
@@ -1961,7 +2040,14 @@ export function TripGalleryView({
                             ),
                           })
                         }
-                        onEdit={() => setStylingAssetId(asset.id)}
+                        onDevelop={() => {
+                          setStylingInitialTab("presets");
+                          setStylingAssetId(asset.id);
+                        }}
+                        onEdit={() => {
+                          setStylingInitialTab("style");
+                          setStylingAssetId(asset.id);
+                        }}
                         onEditNoteText={
                           asset.mimeType === "text/markdown"
                             ? () => {
@@ -2012,6 +2098,10 @@ export function TripGalleryView({
                 selectedCount={selectedIds.size}
                 totalCount={memories.length}
                 deleting={deletingBulk}
+                applyingPreset={applyingAdjustmentsBatch}
+                onApplyPresetToSelected={(presetId) =>
+                  void handleApplyPresetToSelected(presetId)
+                }
                 onSelectAll={() =>
                   setSelectedIds(new Set(memories.map((item) => item.id)))
                 }
@@ -2073,28 +2163,43 @@ export function TripGalleryView({
         </EditorModal>
       )}
 
-      {/* MODAL 2: Unified Individual Photo / Video / Note Editor (metadata + crop/zoom + frames + delete) */}
+      {/* MODAL 2: Lightroom Develop Studio + Individual Photo / Video / Note Editor */}
       {canEdit && (
         <EditorModal
           open={stylingAsset !== null}
+          size={
+            stylingAsset && stylingAsset.mimeType !== "text/markdown"
+              ? "wide"
+              : "default"
+          }
           title={
             stylingAsset
-              ? `Editar · ${stylingAsset.caption ?? stylingAsset.alt}`
+              ? `Estudio · ${stylingAsset.caption ?? stylingAsset.alt}`
               : "Editar recuerdo"
           }
-          subtitle="Título, encuadre, zoom, marcos retro, bordes, márgenes y sello EXIF."
+          subtitle="Filtros, revelado tipo Lightroom, cuarto oscuro B&N, histograma en vivo, recorte, marcos y EXIF."
           onClose={() => setStylingAssetId(null)}
         >
           {stylingAsset && (
             <MediaStyleEditor
-              key={stylingAsset.id}
+              key={`${stylingAsset.id}-${stylingInitialTab}`}
               asset={stylingAsset}
               assetIndex={stylingIndex}
+              initialTab={stylingInitialTab}
               layoutMode={layoutConfig.mode}
               defaultBorderRadius={layoutConfig.defaultBorderRadius}
               galleryShowCaptions={layoutConfig.showCaptions ?? true}
               saving={savingStyle}
               ownerGearKit={ownerGearKit}
+              copiedAdjustments={copiedAdjustments}
+              tripVisualPhotosCount={
+                memories.filter((m) => m.mimeType.startsWith("image/")).length
+              }
+              applyingAdjustmentsToAll={applyingAdjustmentsBatch}
+              onCopyAdjustments={(adj) => setCopiedAdjustments(adj)}
+              onApplyAdjustmentsToAllPhotos={(adj) =>
+                handleApplyAdjustmentsToAssets("all", adj)
+              }
               onUpdatePresentation={(next) =>
                 void handleMediaPresentationChange(stylingAsset.id, next)
               }
@@ -2188,6 +2293,25 @@ export function TripGalleryView({
               </div>
 
               <div className="flex items-center gap-1.5">
+                {canEdit && selectedAsset.mimeType.startsWith("image/") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = selectedAsset.id;
+                      closeMemory();
+                      setStylingInitialTab("develop");
+                      setStylingAssetId(targetId);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-50 transition-colors hover:bg-stone-800"
+                  >
+                    <SlidersHorizontal
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    />
+                    <span className="hidden sm:inline">Revelar</span>
+                  </button>
+                )}
+
                 {canEdit && (
                   <button
                     type="button"
@@ -2201,13 +2325,14 @@ export function TripGalleryView({
                         setEditingNoteAssetId(targetId);
                         setNoteModalOpen(true);
                       } else {
+                        setStylingInitialTab("style");
                         setStylingAssetId(targetId);
                       }
                     }}
                     className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Editar</span>
+                    <span className="hidden sm:inline">Marco</span>
                   </button>
                 )}
 
@@ -2241,12 +2366,10 @@ export function TripGalleryView({
                   protection={currentParentGallery?.protectionConfig}
                   enforce={Boolean(currentParentGallery?.protectionConfig)}
                 >
-                  <img
-                    src={selectedAsset.previewUrl}
-                    alt={selectedAsset.alt}
-                    width={selectedAsset.width}
-                    height={selectedAsset.height}
-                    className="max-h-[66dvh] w-auto rounded-lg object-contain"
+                  <GradedPhotoView
+                    asset={selectedAsset}
+                    className="rounded-lg"
+                    imgClassName="max-h-[66dvh] w-auto rounded-lg object-contain"
                   />
                 </ProtectedMediaLayer>
               )}

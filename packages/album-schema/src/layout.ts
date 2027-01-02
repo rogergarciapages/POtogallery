@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { GalleryResellerLinkSchema } from "./gallery-categories.js";
 import { MediaPrivacyLevelSchema } from "./gallery-pro.js";
+import { PhotoAdjustmentsSchema } from "./photo-develop.js";
 
 export const TripLayoutModeSchema = z.enum(["mosaic", "bento"]);
 export type TripLayoutMode = z.infer<typeof TripLayoutModeSchema>;
@@ -225,6 +226,7 @@ export const MediaPresentationSchema = z.object({
   privacyLevel: MediaPrivacyLevelSchema.default("inherit"),
   itemPassword: z.string().max(64).nullable().optional(),
   aiTags: z.array(z.string().max(40)).default([]),
+  adjustments: PhotoAdjustmentsSchema.optional(),
 });
 export type MediaPresentation = z.infer<typeof MediaPresentationSchema>;
 

@@ -1,24 +1,32 @@
 "use client";
 
-import { CheckSquare, Loader2, Trash2, X } from "lucide-react";
+import {
+  PHOTO_PRESET_CATALOG,
+  type PhotoPresetId,
+} from "@potoalbum/album-schema";
+import { CheckSquare, Loader2, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface SelectionBarProps {
   selectedCount: number;
   totalCount: number;
   deleting: boolean;
+  applyingPreset?: boolean;
+  onApplyPresetToSelected?: (presetId: PhotoPresetId) => void;
   onSelectAll: () => void;
   onClear: () => void;
   onDeleteSelected: () => void;
 }
 
 /**
- * Calm floating bottom bar for multi-selected gallery items with safe 2-step bulk delete.
+ * Calm floating bottom bar for multi-selected gallery items with batch 1-click presets & safe 2-step delete.
  */
 export function SelectionBar({
   selectedCount,
   totalCount,
   deleting,
+  applyingPreset = false,
+  onApplyPresetToSelected,
   onSelectAll,
   onClear,
   onDeleteSelected,
@@ -60,7 +68,42 @@ export function SelectionBar({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onApplyPresetToSelected && (
+              <label className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] text-stone-100">
+                {applyingPreset ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                )}
+                <select
+                  aria-label="Aplicar filtro a la selección"
+                  disabled={applyingPreset}
+                  defaultValue=""
+                  onChange={(e) => {
+                    const value = e.target.value as PhotoPresetId | "";
+                    if (!value) return;
+                    onApplyPresetToSelected(value);
+                    e.target.value = "";
+                  }}
+                  className="cursor-pointer bg-transparent text-[11px] font-medium text-stone-100 outline-none"
+                >
+                  <option value="" className="bg-stone-900 text-stone-200">
+                    Filtro rápido…
+                  </option>
+                  {PHOTO_PRESET_CATALOG.map((preset) => (
+                    <option
+                      key={preset.id}
+                      value={preset.id}
+                      className="bg-stone-900 text-stone-100"
+                    >
+                      {preset.name} ({preset.shortTag})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             {!allSelected && (
               <button
                 type="button"

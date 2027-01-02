@@ -55,6 +55,12 @@ import {
   parseMarketplaceConnectCheckoutRequest,
   parseMarketplaceListing,
   parseMarketplacePublishableProduct,
+  DEFAULT_PHOTO_ADJUSTMENTS,
+  PHOTO_PRESET_CATALOG,
+  hasActivePhotoAdjustments,
+  hasActiveTonalAdjustments,
+  parsePhotoAdjustments,
+  resolvePhotoPreset,
   parseMediaAsset,
   parseMediaPresentation,
   parseNoteContent,
@@ -1505,4 +1511,79 @@ test("Dual storage backends (AWS S3 vs Cloudflare R2) and S3->R2 migration quote
   assert.ok(largeQuote.awsOneTimeEgressCents >= 249);
   assert.ok(largeQuote.totalCents > 250);
   assert.equal(largeQuote.targetJurisdiction, "global");
+});
+
+test("PhotoAdjustments, Lightroom presets, and MediaPresentation backward compatibility", () => {
+  // Existing rows without adjustments remain valid
+  const legacyPresentation = parseMediaPresentation({
+    fullWidth: false,
+    zoom: 1.25,
+    focalX: 40,
+    focalY: 60,
+  });
+  assert.equal(legacyPresentation.adjustments, undefined);
+  assert.equal(hasActivePhotoAdjustments(legacyPresentation.adjustments), false);
+
+  // Catalog has 12 curated presets including B&W darkroom looks
+  assert.equal(PHOTO_PRESET_CATALOG.length, 12);
+  assert.equal(hasActivePhotoAdjustments(DEFAULT_PHOTO_ADJUSTMENTS), false);
+
+  // Presets resolve cleanly and preserve geometry
+  const hp5 = resolvePhotoPreset("ilford_hp5", {
+    rotation: 90,
+    flipH: true,
+    aspectCrop: "4:5",
+  });
+  assert.equal(hp5.presetId, "ilford_hp5");
+  assert.equal(hp5.bwEnabled, true);
+  assert.equal(hp5.rotation, 90);
+  assert.equal(hp5.flipH, true);
+  assert.equal(hp5.aspectCrop, "4:5");
+  assert.equal(hasActivePhotoAdjustments(hp5), true);
+  assert.equal(hasActiveTonalAdjustments(hp5), true);
+
+  // Pure geometry change is active overall, but not tonal
+  const rotatedOnly = parsePhotoAdjustments({ rotation: -5 });
+  assert.equal(hasActivePhotoAdjustments(rotatedOnly), true);
+  assert.equal(hasActiveTonalAdjustments(rotatedOnly), false);
+
+  // MediaPresentation round-trips with full adjustments
+  const graded = parseMediaPresentation({
+    zoom: 1.5,
+    adjustments: {
+      presetId: "noir_contrast",
+      exposure: -10,
+      contrast: 35,
+      highlights: -20,
+      shadows: 15,
+      whites: 10,
+      blacks: -25,
+      temperature: -12,
+      tint: 5,
+      vibrance: 18,
+      saturation: -10,
+      clarity: 24,
+      dehaze: 12,
+      fade: 15,
+      vignette: 30,
+      grain: 20,
+      bwEnabled: true,
+      bwRed: 25,
+      bwGreen: 0,
+      bwBlue: -30,
+      bwTone: "cool_selenium",
+      bwContrast: 20,
+      rotation: 4,
+      flipH: false,
+      flipV: true,
+      aspectCrop: "3:2",
+    },
+  });
+  assert.equal(graded.adjustments?.bwTone, "cool_selenium");
+  assert.equal(graded.adjustments?.aspectCrop, "3:2");
+
+  // Out-of-range slider values are rejected by Zod
+  assert.throws(() => parsePhotoAdjustments({ exposure: 150 }));
+  assert.throws(() => parsePhotoAdjustments({ fade: -5 }));
+  assert.throws(() => parsePhotoAdjustments({ rotation: 270 }));
 });

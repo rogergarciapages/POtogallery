@@ -9,6 +9,7 @@ export * from "./gear.js";
 export * from "./marketplace.js";
 export * from "./gallery-categories.js";
 export * from "./gallery-pro.js";
+export * from "./photo-develop.js";
 export * from "./layout.js";
 export * from "./media.js";
 export * from "./gallery.js";

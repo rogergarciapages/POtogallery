@@ -8,8 +8,14 @@ import {
   type MediaPresentation,
 } from "@potoalbum/album-schema";
 import { Play } from "lucide-react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { useId, type PointerEvent as ReactPointerEvent } from "react";
 import { NoteCard } from "@/features/trips/NoteCard";
+import { PhotoGradeFilterDefs } from "@/features/trips/PhotoGradeFilterDefs";
+import {
+  buildMediaTransform,
+  getAspectCropClass,
+  getPhotoGradeVisuals,
+} from "@/features/trips/photo-grade";
 
 interface MediaFrameProps {
   asset: MediaAsset;
@@ -19,6 +25,7 @@ interface MediaFrameProps {
   isLcpCandidate: boolean;
   showCaption?: boolean;
   isCropping?: boolean;
+  bypassGrade?: boolean;
   onCropPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onCropPointerMove?: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onCropPointerUp?: (event: ReactPointerEvent<HTMLDivElement>) => void;
@@ -138,6 +145,7 @@ function MediaElement({
   presentation,
   isLcpCandidate,
   isCropping,
+  bypassGrade,
   onCropPointerDown,
   onCropPointerMove,
   onCropPointerUp,
@@ -146,10 +154,14 @@ function MediaElement({
   presentation: MediaPresentation;
   isLcpCandidate: boolean;
   isCropping: boolean;
+  bypassGrade: boolean;
   onCropPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onCropPointerMove?: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onCropPointerUp?: (event: ReactPointerEvent<HTMLDivElement>) => void;
 }) {
+  const reactId = useId();
+  const filterId = `gp-grade-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
   if (asset.mimeType === "text/markdown" && asset.noteContent) {
     return <NoteCard note={asset.noteContent} />;
   }
@@ -157,12 +169,20 @@ function MediaElement({
   const focalX = presentation.focalX ?? 50;
   const focalY = presentation.focalY ?? 50;
   const zoom = presentation.zoom ?? 1;
-  const hasCustomCrop = focalX !== 50 || focalY !== 50 || zoom > 1;
+  const adjustments = presentation.adjustments;
+  const grade = getPhotoGradeVisuals(adjustments, filterId, bypassGrade);
+  const transformValue = buildMediaTransform(
+    zoom,
+    bypassGrade ? undefined : adjustments,
+  );
+  const hasCustomCrop =
+    focalX !== 50 || focalY !== 50 || Boolean(transformValue);
 
   const mediaStyle = {
     objectPosition: `${focalX}% ${focalY}%`,
     transformOrigin: `${focalX}% ${focalY}%`,
-    transform: zoom > 1 ? `scale(${zoom})` : undefined,
+    transform: transformValue,
+    filter: grade.filterCss,
   };
 
   const isVideo = asset.mimeType.startsWith("video/");
@@ -174,10 +194,15 @@ function MediaElement({
         onPointerMove={isCropping ? onCropPointerMove : undefined}
         onPointerUp={isCropping ? onCropPointerUp : undefined}
         onPointerCancel={isCropping ? onCropPointerUp : undefined}
-        className={`relative h-full w-full bg-stone-900 ${
+        className={`relative h-full w-full overflow-hidden bg-stone-900 ${
           isCropping ? "touch-none cursor-move select-none" : ""
         }`}
       >
+        <PhotoGradeFilterDefs
+          filterId={filterId}
+          adjustments={adjustments}
+          bypass={bypassGrade}
+        />
         <video
           src={asset.previewUrl}
           muted
@@ -186,6 +211,13 @@ function MediaElement({
           style={mediaStyle}
           className="h-full w-full object-cover"
         />
+        {grade.vignetteStyle && (
+          <div
+            aria-hidden="true"
+            style={grade.vignetteStyle}
+            className="pointer-events-none absolute inset-0"
+          />
+        )}
         <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-stone-950/75 px-2.5 py-1 text-[11px] font-medium text-stone-100 backdrop-blur-xs">
           <Play className="h-3 w-3 fill-current" aria-hidden="true" />
           <span>Vídeo</span>
@@ -200,10 +232,15 @@ function MediaElement({
       onPointerMove={isCropping ? onCropPointerMove : undefined}
       onPointerUp={isCropping ? onCropPointerUp : undefined}
       onPointerCancel={isCropping ? onCropPointerUp : undefined}
-      className={`relative h-full w-full ${
+      className={`relative h-full w-full overflow-hidden ${
         isCropping ? "touch-none cursor-move select-none" : ""
       }`}
     >
+      <PhotoGradeFilterDefs
+        filterId={filterId}
+        adjustments={adjustments}
+        bypass={bypassGrade}
+      />
       <img
         src={asset.previewUrl}
         alt={asset.alt}
@@ -222,6 +259,20 @@ function MediaElement({
               : "transition-transform duration-500 ease-out group-hover:scale-[1.02]"
         }`}
       />
+      {grade.grainStyle && (
+        <div
+          aria-hidden="true"
+          style={grade.grainStyle}
+          className="pointer-events-none absolute inset-0"
+        />
+      )}
+      {grade.vignetteStyle && (
+        <div
+          aria-hidden="true"
+          style={grade.vignetteStyle}
+          className="pointer-events-none absolute inset-0"
+        />
+      )}
       {isCropping && (
         <div
           aria-hidden="true"
@@ -246,6 +297,7 @@ export function MediaFrame({
   isLcpCandidate,
   showCaption = true,
   isCropping = false,
+  bypassGrade = false,
   onCropPointerDown,
   onCropPointerMove,
   onCropPointerUp,
@@ -260,10 +312,18 @@ export function MediaFrame({
   const exifStamp = presentation.stampExifOnFrame ? formatExifStamp(asset) : null;
   const frameCode = String(index + 1).padStart(2, "0");
 
+  // Respect per-photo aspectCrop when not filling vertically
+  const aspectCropOverride = getAspectCropClass(
+    presentation.adjustments?.aspectCrop,
+    asset.width,
+    asset.height,
+  );
+  const effectiveAspectClass = aspectCropOverride ?? aspectClassName;
+
   // When fillVertically is ON, drop fixed aspect box and stretch to fill the grid row height
   const viewportBoxClass = fillVertically
     ? "flex-1 min-h-[240px] h-full"
-    : aspectClassName;
+    : effectiveAspectClass;
 
   const wrapperHeightClass = fillVertically ? "flex h-full flex-col" : "";
 
@@ -272,6 +332,7 @@ export function MediaFrame({
     presentation,
     isLcpCandidate,
     isCropping,
+    bypassGrade,
     onCropPointerDown,
     onCropPointerMove,
     onCropPointerUp,

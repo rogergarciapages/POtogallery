@@ -7,6 +7,7 @@ interface EditorModalProps {
   open: boolean;
   title: string;
   subtitle?: string;
+  size?: "default" | "wide";
   onClose: () => void;
   children: ReactNode;
 }
@@ -22,6 +23,7 @@ export function EditorModal({
   open,
   title,
   subtitle,
+  size = "default",
   onClose,
   children,
 }: EditorModalProps) {
@@ -91,7 +93,11 @@ export function EditorModal({
       {...({ closedby: "any" } as Record<string, string>)}
     >
       {open && (
-        <div className="mx-auto flex max-h-[88dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-[var(--surface)] text-[var(--ink)] shadow-2xl">
+        <div
+          className={`mx-auto flex max-h-[92dvh] w-full ${
+            size === "wide" ? "max-w-6xl" : "max-w-4xl"
+          } flex-col overflow-hidden rounded-3xl bg-[var(--surface)] text-[var(--ink)] shadow-2xl`}
+        >
           <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] px-5 py-4 sm:px-7">
             <div className="min-w-0">
               <h1

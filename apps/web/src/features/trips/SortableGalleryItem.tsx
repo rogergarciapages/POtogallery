@@ -13,7 +13,15 @@ import {
   type MediaAsset,
   type MediaPresentation,
 } from "@potoalbum/album-schema";
-import { ArrowUpDown, Check, ExternalLink, Lock, Pencil, Tag } from "lucide-react";
+import {
+  ArrowUpDown,
+  Check,
+  ExternalLink,
+  Lock,
+  Pencil,
+  SlidersHorizontal,
+  Tag,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ProtectedMediaLayer } from "@/features/galleries/ProtectedMediaLayer";
@@ -43,6 +51,7 @@ interface SortableGalleryItemProps {
   onOpen: () => void;
   onToggleSelect: (shiftKey: boolean) => void;
   onToggleFillVertically: () => void;
+  onDevelop?: () => void;
   onEdit: () => void;
   onEditNoteText?: () => void;
   onShowTechnicalDetails: () => void;
@@ -68,6 +77,7 @@ export function SortableGalleryItem({
   onOpen,
   onToggleSelect,
   onToggleFillVertically,
+  onDevelop,
   onEdit,
   onEditNoteText,
   onShowTechnicalDetails,
@@ -277,6 +287,20 @@ export function SortableGalleryItem({
             onPointerDown={(e) => e.stopPropagation()}
             className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100"
           >
+            {isVisualMedia && onDevelop && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDevelop();
+                }}
+                className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full bg-stone-900/92 px-3 py-1.5 text-[11px] font-medium text-stone-50 shadow-md backdrop-blur-md transition-colors hover:bg-stone-950"
+              >
+                <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                <span>Revelar</span>
+              </button>
+            )}
+
             {isVisualMedia && (
               <button
                 type="button"
@@ -320,7 +344,7 @@ export function SortableGalleryItem({
               className="pointer-events-auto inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/92 px-3 py-1.5 text-[11px] font-medium text-stone-800 shadow-md backdrop-blur-md transition-colors hover:bg-stone-900 hover:text-stone-50"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
-              <span>{isVisualMedia ? "Editar" : "Marco y estilo"}</span>
+              <span>{isVisualMedia ? "Marco" : "Marco y estilo"}</span>
             </button>
           </div>
         )}
